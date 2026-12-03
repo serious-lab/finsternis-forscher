@@ -1,0 +1,1075 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Schüler erforschen Schritt für Schritt, wie Mond- und Sonnenfinsternisse entstehen">
+<meta name="theme-color" content="#0b1026">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Forscher">
+<title>Finsternis-Forscher</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: Lernwerkzeug für Klasse 7/8, ermutigend und klar
+   IDEA ein Forscherheft neben dem Planetariums-Pult: links die Simulation, rechts Station für Station die Aufträge
+   PICTURE 3D-Szene Erde–Mond–Sonne mit Zeitleiste, darunter zwei kleine Himmelsfenster
+   COLOUR Nachtblau als Grund, Sonnengelb für Aktionen, Erdblau, Grün für geschafft, Kupferrot für Mondfinsternis
+   TYPE Lexend
+   LAYOUT ab 1000px: Simulation links, Forscherheft rechts, eine Bildschirmhöhe; schmal: Zeitleiste klebt oben, dann Szene, Steuerung, Aufträge, Fenster */
+:root{color-scheme:dark;--bg:#0b1026;--panel:#131a3a;--panel2:#1a2350;--line:#2c3770;--ink:#eef1ff;--muted:#aab2dc;--sun:#ffc83d;--earth:#4da3ff;--red:#ff6b4a;--green:#5fd38d}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.45 Lexend,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1500px;margin:0 auto;padding:0 max(1.6vw,12px,env(safe-area-inset-right,0px)) env(safe-area-inset-bottom,0px) max(1.6vw,12px,env(safe-area-inset-left,0px))}
+header{padding:max(10px,env(safe-area-inset-top,0px)) 0 8px;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 16px}
+h1{font-size:clamp(22px,2.6vw,28px);line-height:1.1;letter-spacing:-.02em;margin:0;font-weight:700}
+header p{margin:0;color:var(--muted);font-size:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px}
+.app{display:grid;gap:12px;grid-template-columns:minmax(0,1fr);grid-template-areas:"tl" "scene" "ctrl" "skies" "panel";margin-bottom:16px}
+.tl{grid-area:tl}.scene{grid-area:scene;overflow:hidden}.ctrl{grid-area:ctrl}.panel{grid-area:panel}.skies{grid-area:skies}
+.fig{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;position:relative;height:clamp(240px,36svh,480px);border-radius:14px;overflow:hidden;background:radial-gradient(120% 90% at 50% 40%,#17204a,#080b1d);touch-action:none;cursor:grab}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%}
+.fig .date{position:absolute;left:14px;top:10px;pointer-events:none}
+.date b{display:block;font-size:clamp(17px,2vw,21px);font-weight:600}
+.date span{color:var(--muted);font-size:13px}
+.mini{position:absolute;right:8px;top:8px;width:118px;height:134px;background:rgba(8,11,29,.75);border:1px solid var(--line);border-radius:12px}
+.mini canvas{position:absolute;inset:0;width:100%;height:100%}
+.tl{padding:10px 12px 8px}
+.tlrow{display:flex;gap:12px;align-items:flex-start}
+.tlbar{flex:1;position:relative}
+.tlbar::after{content:'';position:absolute;left:50%;top:10px;height:24px;width:2px;margin-left:-1px;background:rgba(238,241,255,.5);pointer-events:none}
+#rTime{-webkit-appearance:none;appearance:none;width:100%;height:44px;background:transparent;margin:0;cursor:pointer;--trk:#1a2350}
+#rTime::-webkit-slider-runnable-track{height:14px;border-radius:7px;background:var(--trk);border:1px solid var(--line)}
+#rTime::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:30px;height:30px;margin-top:-9px;border-radius:50%;background:var(--earth);border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.5)}
+#rTime::-moz-range-track{height:14px;border-radius:7px;background:var(--trk);border:1px solid var(--line)}
+#rTime::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:var(--earth);border:3px solid #fff}
+.tlscale{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;margin-top:-4px}
+.tlscale span{white-space:nowrap}
+.tlscale #tC{color:var(--ink);font-weight:600}
+.tlfoot,.ctrl{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
+.tlfoot{margin-top:6px}
+.ctrl{padding:8px 10px}
+.seg{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+.seg .lab{font-size:13px;color:var(--muted);margin-right:2px}
+.tlfoot button,.ctrl button{min-height:40px;padding:6px 11px;font-size:14px}
+.legend{margin:0 0 0 auto;font-size:13px;color:var(--muted);display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px}
+.legend .k{display:inline-block;width:14px;height:10px;border-radius:3px;margin-left:6px}
+.k.s{background:var(--sun)}.k.m{background:var(--red)}.k.h{background:#8a5a78}
+.lock{font-size:12px;color:var(--muted)}
+.skies{display:grid;gap:12px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.skies.one{grid-template-columns:minmax(0,1fr)}
+.skies.one .sky .win{max-width:560px;width:100%;height:clamp(140px,22svh,230px)!important}
+.sky{padding:8px 10px;display:flex;flex-direction:column}
+.sky h3{margin:0 0 6px;font-size:14px;font-weight:600}
+.sky .win{position:relative;height:150px;overflow:hidden;border:2px solid var(--line);border-radius:10px}
+.sky canvas{position:absolute;inset:0;width:100%;height:100%}
+.sky p{margin:6px 0 0;font-size:13px;color:var(--muted);line-height:1.35;min-height:1.4em}
+.panel{padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.who{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--muted)}
+.who input{flex:1;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;min-height:40px;padding:4px 10px}
+.dots{display:flex;flex-wrap:wrap;gap:6px}
+.dot{width:36px;min-height:36px;padding:0;border-radius:50%;font-size:14px;font-weight:600}
+.dot.done{background:rgba(95,211,141,.18);border-color:var(--green);color:var(--green)}
+.dot.cur{background:var(--sun);border-color:var(--sun);color:#1a1400}
+.dot:disabled{opacity:.4;cursor:default}
+.shead small{display:block;color:var(--muted);font-size:13px}
+.shead h2{margin:2px 0 4px;font-size:22px;line-height:1.15;letter-spacing:-.01em}
+.shead p{margin:0;font-size:15px;color:var(--ink)}
+#station{display:flex;flex-direction:column;gap:10px}
+.task{display:flex;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel2)}
+.task p{margin:0 0 6px;font-size:15px}
+.task.ok{border-color:rgba(95,211,141,.6)}
+.task .num{flex:none;width:26px;height:26px;border-radius:50%;background:var(--bg);border:1px solid var(--line);display:grid;place-items:center;font-size:13px;font-weight:600}
+.task.ok .num{background:var(--green);border-color:var(--green);color:#06210f}
+.task.info{background:rgba(255,200,61,.1);border-color:rgba(255,200,61,.45)}
+.task.info p{margin:0}
+.task .state{font-size:13px;color:var(--muted);margin:0}
+.task.ok .state{color:var(--green);font-weight:600}
+.task .cnt{font-size:14px;color:var(--sun);margin:0 0 4px}
+.opts{display:flex;flex-direction:column;gap:6px}
+.opt{text-align:left;min-height:40px;font-size:14px;padding:8px 12px}
+.opt.right{background:rgba(95,211,141,.2);border-color:var(--green)}
+.opt.wrong{background:rgba(255,107,74,.15);border-color:var(--red)}
+.fb{font-size:14px;color:var(--muted);margin:6px 0 0!important;min-height:0}
+.task.ok .fb{color:var(--green)}
+.task .row{display:flex;gap:8px;align-items:center}
+.task input[type=number]{width:110px;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;min-height:40px;padding:4px 10px}
+.task textarea{width:100%;font:inherit;font-size:16px;line-height:1.4;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;resize:vertical}
+.words{display:flex;flex-wrap:wrap;gap:4px}
+.w{font-size:13px;padding:2px 9px;border-radius:99px;border:1px solid var(--line);color:var(--muted)}
+.w.hit{border-color:var(--green);color:var(--green);background:rgba(95,211,141,.12)}
+.nav{display:flex;gap:8px;align-items:center;margin-top:2px}
+.nav .grow{flex:1}
+#doneMsg{font-size:14px;color:var(--green);margin:0}
+button{touch-action:manipulation;-webkit-tap-highlight-color:transparent;font:inherit;font-size:15px;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:8px 14px;cursor:pointer}
+button:hover:not(:disabled){border-color:var(--earth)}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
+button.on{background:var(--sun);color:#1a1400;border-color:var(--sun);font-weight:600}
+button.play{background:var(--earth);color:#04122a;border-color:var(--earth);font-weight:600;min-width:104px}
+button.primary{background:var(--sun);color:#1a1400;border-color:var(--sun);font-weight:600}
+select{font:inherit;font-size:15px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;min-height:40px;padding:4px 8px;color-scheme:dark;max-width:220px}
+select:disabled{opacity:.5}
+.chk{display:flex;gap:8px;align-items:center;min-height:36px;font-size:14px}
+.chk input{width:20px;height:20px;accent-color:var(--sun)}
+.summary{margin:0 0 24px;padding:18px 20px}
+.summary h2{margin:0 0 4px;font-size:24px}
+.summary h3{margin:14px 0 4px;font-size:16px}
+.summary p,.summary li{font-size:15px}
+.summary .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+#sumMsg{color:var(--green);font-size:14px}
+.confirm{margin-top:8px;padding:10px 12px;border:1px solid var(--red);border-radius:12px;font-size:14px}
+.teacher{margin:0 0 28px;padding:14px 18px;font-size:14px;color:var(--muted)}
+.teacher summary{cursor:pointer;color:var(--ink);font-weight:600;font-size:15px}
+.teacher ol{padding-left:1.2em}
+@media(min-width:1000px){
+.app{grid-template-columns:minmax(0,1fr) clamp(360px,30vw,440px);grid-template-rows:auto minmax(0,1fr) auto auto;grid-template-areas:"tl panel" "scene panel" "ctrl panel" "skies panel";height:max(640px,calc(100svh - 56px))}
+.scene{display:flex;min-height:0}.fig{flex:1;height:auto;min-height:240px}
+.panel{overflow:auto;min-height:0}
+.sky .win{height:clamp(90px,13svh,150px)}
+}
+@media(max-width:999px){.tl{position:sticky;top:max(6px,env(safe-area-inset-top,0px));z-index:5;box-shadow:0 8px 28px rgba(0,0,0,.5)}}
+@media(max-width:600px){.tlfoot{flex-wrap:nowrap;overflow-x:auto}.tlfoot>*{flex:none}.legend{display:none}.mini{width:100px;height:116px}.skies{grid-template-columns:minmax(0,1fr)}.play{min-width:84px}}
+@media print{.app,header,.teacher{display:none!important}.summary{display:block!important;background:#fff;color:#000;border:0}.summary .row{display:none}body{background:#fff}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Finsternis-Forscher</h1>
+  <p>Finde Schritt für Schritt selbst heraus, wie Mond- und Sonnenfinsternisse entstehen.</p>
+</header>
+
+<div class="app">
+  <section class="card tl" aria-label="Zeitleiste">
+    <div class="tlrow">
+      <button class="play" id="bPlay">▶ Start</button>
+      <div class="tlbar">
+        <input type="range" id="rTime" min="-1000" max="1000" step="1" value="0" aria-label="Zeitleiste">
+        <div class="tlscale"><span id="tL">–</span><span id="tC">–</span><span id="tR">–</span></div>
+      </div>
+    </div>
+    <div class="tlfoot">
+      <div class="seg" id="wins" role="group" aria-label="Länge des Abschnitts"></div>
+      <label class="chk"><input type="checkbox" id="cLoop" checked> Schleife</label>
+      <div class="seg">
+        <button id="bBack" aria-label="Schritt zurück">◀</button>
+        <button id="bMid">Mitte</button>
+        <button id="bFwd" aria-label="Schritt vor">▶</button>
+      </div>
+      <p class="legend" id="legend" hidden><i class="k s"></i>Sonnenfinsternis <i class="k m"></i>Mondfinsternis <i class="k h"></i>Halbschatten</p>
+    </div>
+  </section>
+
+  <section class="card scene" aria-label="Blick ins All">
+    <div class="fig" id="fig">
+      <canvas id="space" aria-label="Raumbild von Sonne, Erde und Mond"></canvas>
+      <div class="date"><b id="dDate">–</b><span id="dTime">–</span></div>
+      <div class="mini" id="miniBox"><canvas id="mini" aria-label="Draufsicht: Erde auf ihrer Bahn um die Sonne"></canvas></div>
+    </div>
+  </section>
+
+  <section class="card ctrl" id="ctrl" aria-label="Steuerung">
+    <div class="seg" id="gJump"><button id="bNew">Neumond →</button><button id="bFull">Vollmond →</button><button id="bEcl">Nächste Finsternis →</button></div>
+    <div class="seg" id="gView"><span class="lab">Ansicht</span><button id="vTilt" class="on">Schräg</button><button id="vTop">Oben</button><button id="vSide">Seite</button></div>
+    <label class="chk" id="gShadow"><input type="checkbox" id="cShadow"> Schatten</label>
+    <div class="seg" id="gTilt"><span class="lab">Mondbahn</span><button id="bFlat">Ebene</button><button id="bReal" class="on">Gekippt</button></div>
+    <div class="seg" id="gPlace"><span class="lab">Ort</span><select id="sPlace" aria-label="Beobachtungsort"></select></div>
+  </section>
+
+  <aside class="card panel" id="panel" aria-label="Forscherheft">
+    <label class="who">Dein Name <input id="sName" autocomplete="off" placeholder="Vorname"></label>
+    <div class="dots" id="dots"></div>
+    <div class="shead"><small id="sNum">Station 1</small><h2 id="sHead">–</h2><p id="sIntro">–</p></div>
+    <div id="station" aria-live="polite"></div>
+    <p id="doneMsg" hidden>✓ Station geschafft!</p>
+    <div class="nav"><button id="bPrev">◀ Zurück</button><span class="grow"></span><button id="bNext" class="primary" disabled>Weiter ▶</button></div>
+  </aside>
+
+  <div class="skies" id="skies">
+    <div class="card sky" id="skyS">
+      <h3 id="hSun">Blick zur Sonne</h3>
+      <div class="win"><canvas id="skySun" aria-label="Himmel in Richtung Sonne"></canvas></div>
+      <p id="cSun">–</p>
+    </div>
+    <div class="card sky" id="skyM">
+      <h3 id="hMoon">Blick zum Mond</h3>
+      <div class="win"><canvas id="skyMoon" aria-label="Himmel in Richtung Mond"></canvas></div>
+      <p id="cMoon">–</p>
+    </div>
+  </div>
+</div>
+
+<section class="card summary" id="summary" hidden>
+  <h2>Mein Forscherheft</h2>
+  <p id="sumName"></p>
+  <div id="sumBody"></div>
+  <div class="row">
+    <button id="bCopy" class="primary">Text kopieren</button>
+    <button id="bSaveTxt">Als Datei speichern</button>
+    <button id="bPrint">Drucken</button>
+    <button id="bCloseSum">Schließen</button>
+  </div>
+  <p id="sumMsg"></p>
+</section>
+
+<details class="card teacher">
+  <summary>Für die Lehrkraft</summary>
+  <p><b>Ziel:</b> Die Schüler erklären am Ende selbst, wie Mond- und Sonnenfinsternisse entstehen und warum es sie nicht jeden Monat gibt.</p>
+  <ol>
+    <li>Licht und Schatten</li><li>Der Mond im Schatten (Mondfinsternis)</li><li>Der Blutmond, Kern- und Halbschatten</li><li>Der Mond vor der Sonne (Sonnenfinsternis)</li><li>Total oder nur teilweise? (12.08.2026, Backnang und Mallorca)</li><li>Ein Rätsel: zu viele Finsternisse im Modell</li><li>Die gekippte Mondbahn</li><li>Wann klappt es doch? (Knoten)</li><li>Erkläre selbst!</li>
+  </ol>
+  <p>Die Stationen 1–4 und 6 nutzen bewusst ein vereinfachtes Modell mit ungekippter Mondbahn. Die App prüft Handlungsaufträge und Auswahlfragen selbst; Texte werden nicht bewertet, nur auf Mindestlänge geprüft. Der Fortschritt bleibt auf dem Gerät gespeichert. Am Ende können die Schüler ihr Forscherheft kopieren, speichern oder drucken.</p>
+  <button id="bReset">Fortschritt auf diesem Gerät löschen</button>
+  <div class="confirm" id="confirm" hidden>Alle Antworten auf diesem Gerät werden gelöscht. Wirklich neu beginnen? <button id="bResetYes">Ja, löschen</button> <button id="bResetNo">Abbrechen</button></div>
+</details>
+
+<div hidden>
+  <span id="sBadge"></span><span id="sTitle"></span><span id="sText"></span><span id="sSub"></span><span id="sLoc"></span>
+  <input type="range" id="rSpeed" min="0" max="1000" value="560"><b id="vSpeed"></b>
+  <input type="datetime-local" id="iDate"><button id="bGo"></button><button id="bNow"></button>
+  <div id="examples"></div><ul id="log"></ul>
+  <input type="checkbox" id="cExag" checked><input type="checkbox" id="cSkyShadow" checked>
+  <b id="vInc"></b><input type="range" id="rInc" min="0" max="5.145" step="0.005" value="5.145">
+</div>
+</div>
+<script>
+{
+// Vereinfachte Ephemeriden (Meeus, niedrige Genauigkeit) – Winkel in Grad
+const RAD = Math.PI / 180;
+const J2000 = Date.UTC(2000, 0, 1, 12);
+const norm = a => ((a % 360) + 360) % 360;
+const sd = a => Math.sin(a * RAD), cd = a => Math.cos(a * RAD);
+const INC = 5.145;
+
+function ephem(ms, incl) {
+  const d = (ms - J2000) / 864e5;
+  const Ms = norm(357.5291 + 0.98560028 * d);
+  const lamS = norm(280.4665 + 0.98564736 * d + 1.915 * sd(Ms) + 0.020 * sd(2 * Ms));
+  const L = 218.3165 + 13.17639648 * d;
+  const D = 297.8502 + 12.19074912 * d;
+  const M = 134.9634 + 13.06499295 * d;
+  const F = 93.2721 + 13.22935024 * d;
+  const Om = norm(125.0446 - 0.0529539 * d);
+  // [D, Ms, M, F, Länge 1e-6°, Entfernung 1e-3 km]
+  const LR = [[0,0,1,0,6288774,-20905355],[2,0,-1,0,1274027,-3699111],[2,0,0,0,658314,-2955968],[0,0,2,0,213618,-569925],[0,1,0,0,-185116,48888],[0,0,0,2,-114332,-3149],[2,0,-2,0,58793,246158],[2,-1,-1,0,57066,-152138],[2,0,1,0,53322,-170733],[2,-1,0,0,45758,-204586],[0,1,-1,0,-40923,-129620],[1,0,0,0,-34720,108743],[0,1,1,0,-30383,104755],[2,0,0,-2,15327,10321],[0,0,1,2,-12528,0],[0,0,1,-2,10980,79661],[4,0,-1,0,10675,-34782],[0,0,3,0,10034,-23210],[4,0,-2,0,8548,-21636],[2,1,-1,0,-7888,24208],[2,1,0,0,-6766,30824],[1,0,-1,0,-5163,-8379],[1,1,0,0,4987,-16675],[2,-1,1,0,4036,-12831]];
+  // [D, Ms, M, F, Breite 1e-6°]
+  const B = [[0,0,0,1,5128122],[0,0,1,1,280602],[0,0,1,-1,277693],[2,0,0,-1,173237],[2,0,-1,1,55413],[2,0,-1,-1,46271],[2,0,0,1,32573],[0,0,2,1,17198],[2,0,1,-1,9266],[0,0,2,-1,8822],[2,-1,0,-1,8216],[2,0,-2,-1,4324],[2,0,1,1,4200],[2,1,0,-1,-3359],[2,-1,-1,1,2463],[2,-1,0,1,2211],[2,-1,-1,-1,2065]];
+  let sl = 0, sr = 0, sb = 0;
+  for (const [a, b, c, f, l, r] of LR) { const arg = a * D + b * Ms + c * M + f * F; sl += l * sd(arg); sr += r * cd(arg); }
+  for (const [a, b, c, f, v] of B) sb += v * sd(a * D + b * Ms + c * M + f * F);
+  const lamM = norm(L + sl / 1e6);
+  const betReal = sb / 1e6;
+  const bet = betReal * (incl / INC);
+  const dist = 385000.56 + sr / 1000;
+  const rS = 0.26656 / (1.00014 - 0.01671 * cd(Ms) - 0.00014 * cd(2 * Ms)), piM = Math.asin(6378.14 / dist) / RAD, piS = 0.00244;
+  const rM = Math.asin(1737.4 / dist) / RAD;
+  const umb = 1.02 * (piM + piS - rS), pen = 1.02 * (piM + piS + rS);
+  const elong = norm(lamM - lamS);
+  return { d, lamS, lamM, bet, dist, rS, rM, piM, umb, pen, elong, Om };
+}
+// Winkelabstand zweier Punkte (Länge, Breite)
+function sep(l1, b1, l2, b2) {
+  const c = sd(b1) * sd(b2) + cd(b1) * cd(b2) * cd(l1 - l2);
+  return Math.acos(Math.min(1, Math.max(-1, c))) / RAD;
+}
+function classify(e) {
+  const sSun = sep(e.lamM, e.bet, e.lamS, 0);
+  const sAnti = sep(e.lamM, e.bet, e.lamS + 180, 0);
+  const rMt = e.rM * 1.0166;
+  if (sSun < e.piM + e.rS + e.rM) {
+    if (sSun < e.piM + Math.abs(rMt - e.rS)) return { kind: 'sofi', type: rMt > e.rS ? 'total' : 'ring', sep: sSun };
+    return { kind: 'sofi', type: 'partiell', sep: sSun };
+  }
+  if (sAnti < e.pen + e.rM) {
+    if (sAnti < e.umb - e.rM) return { kind: 'mofi', type: 'total', sep: sAnti };
+    if (sAnti < e.umb + e.rM) return { kind: 'mofi', type: 'partiell', sep: sAnti };
+    return { kind: 'mofi', type: 'halbschatten', sep: sAnti };
+  }
+  return { kind: 'none', sep: Math.min(sSun, sAnti) };
+}
+// nächste Syzygie (target 0 = Neumond, 180 = Vollmond) ab Zeitpunkt ms
+function nextSyzygy(ms, target, dir = 1) {
+  const f = t => { let x = norm(ephem(t, INC).elong - target); return x > 180 ? x - 360 : x; };
+  let t = ms + dir * 3600e3, prev = f(t);
+  for (let i = 0; i < 2000; i++) {
+    const t2 = t + dir * 6 * 3600e3, cur = f(t2);
+    if (Math.sign(prev) !== Math.sign(cur) && Math.abs(prev - cur) < 90) {
+      let a = t, b = t2, fa = prev;
+      for (let k = 0; k < 40; k++) { const m = (a + b) / 2, fm = f(m); if (Math.sign(fm) === Math.sign(fa)) { a = m; fa = fm; } else b = m; }
+      return (a + b) / 2;
+    }
+    t = t2; prev = cur;
+  }
+  return null;
+}
+// Moment der kleinsten Trennung nahe t (±12 h)
+function refine(t, incl, kind) {
+  let best = t, bv = 1e9;
+  for (let h = -12; h <= 12; h += 0.05) {
+    const tt = t + h * 3600e3, e = ephem(tt, incl);
+    const s = kind === 'sofi' ? sep(e.lamM, e.bet, e.lamS, 0) : sep(e.lamM, e.bet, e.lamS + 180, 0);
+    if (s < bv) { bv = s; best = tt; }
+  }
+  return best;
+}
+
+const $ = id => document.getElementById(id);
+const C = { sun: '#ffc83d', earth: '#4da3ff', moon: '#d9d6cc', red: '#ff6b4a', ink: '#eef1ff', muted: '#aab2dc', line: '#2c3770' };
+const K_EX = 6;
+const st = { t: Date.UTC(2026, 7, 12, 17, 47), incl: INC, exag: true, shadow: true, skyShadow: true, play: false, speed: 1, az: -55, el: 22, view: 'vTilt', log: [] };
+const mixHex = (a, b, t) => { const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), x = p(a), y = p(b); return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join(''); };
+const wrap = a => { a = ((a + 180) % 360 + 360) % 360 - 180; return a; };
+const fmt = (x, n = 1) => x.toFixed(n).replace('.', ',');
+const dtf = new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Berlin', weekday: 'short', day: '2-digit', month: 'long', year: 'numeric' });
+const tmf = new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Berlin', hour: '2-digit', minute: '2-digit', timeZoneName: 'short' });
+const dShort = ms => new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Berlin', day: '2-digit', month: '2-digit', year: 'numeric' }).format(ms);
+
+// ---------- Canvas-Hilfen ----------
+const cv = {};
+function setup(id) {
+  const c = $(id), ctx = c.getContext('2d'), o = { c, ctx, W: 0, H: 0 };
+  const ro = new ResizeObserver(() => { const r = c.getBoundingClientRect(), p = devicePixelRatio || 1; o.W = r.width; o.H = r.height; c.width = Math.round(r.width * p); c.height = Math.round(r.height * p); ctx.setTransform(p, 0, 0, p, 0, 0); dirty = true; });
+  ro.observe(c); cv[id] = o; return o;
+}
+let dirty = true;
+['space', 'mini', 'skySun', 'skyMoon'].forEach(setup);
+let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+const stars = Array.from({ length: 170 }, () => [rnd(), rnd(), rnd() * 1.2 + 0.3, rnd() * 0.6 + 0.2]);
+function drawStars(ctx, W, H, a = 1) { for (const [x, y, r, o] of stars) { ctx.globalAlpha = o * a; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x * W, y * H, r, 0, 7); ctx.fill(); } ctx.globalAlpha = 1; }
+function capsule(ctx, A, B, ra, rb) {
+  const ang = Math.atan2(B.y - A.y, B.x - A.x), p = ang - Math.PI / 2, q = ang + Math.PI / 2;
+  ctx.beginPath(); ctx.moveTo(A.x + ra * Math.cos(p), A.y + ra * Math.sin(p)); ctx.lineTo(B.x + rb * Math.cos(p), B.y + rb * Math.sin(p));
+  ctx.arc(B.x, B.y, rb, p, q); ctx.lineTo(A.x + ra * Math.cos(q), A.y + ra * Math.sin(q)); ctx.arc(A.x, A.y, ra, q, q + Math.PI); ctx.closePath();
+}
+function overlap(r1, r2, d) { // Anteil der Fläche von Kreis 1, der von Kreis 2 bedeckt ist
+  if (d >= r1 + r2) return 0; if (d <= Math.abs(r2 - r1)) return r2 >= r1 ? 1 : (r2 * r2) / (r1 * r1);
+  const a = r1 * r1 * Math.acos((d * d + r1 * r1 - r2 * r2) / (2 * d * r1)), b = r2 * r2 * Math.acos((d * d + r2 * r2 - r1 * r1) / (2 * d * r2));
+  const c = 0.5 * Math.sqrt((-d + r1 + r2) * (d + r1 - r2) * (d - r1 + r2) * (d + r1 + r2));
+  return (a + b - c) / (Math.PI * r1 * r1);
+}
+
+// ---------- Raumbild ----------
+function drawSpace(e, cl, T) {
+  const { ctx, W, H } = cv.space; if (!W) return;
+  ctx.clearRect(0, 0, W, H); drawStars(ctx, W, H, 0.8);
+  const D = Math.min(W * 0.36, H * 0.4), cx = W / 2, cy = H * 0.54;
+  const az = st.az * RAD, el = st.el * RAD, ca = Math.cos(az), sa = Math.sin(az), ce = Math.cos(el), se = Math.sin(el);
+  const P = v => { const X = v[0] * ca + v[1] * sa, Y = -v[0] * sa + v[1] * ca, Z = v[2]; return { x: cx + X, y: cy - (Z * ce + Y * se), d: -Y * ce + Z * se }; };
+  const k = st.exag ? K_EX : 1, iv = Math.atan(Math.tan(st.incl * RAD) * k), Om = e.Om * RAD;
+  const orb = u => [D * (Math.cos(Om) * Math.cos(u) - Math.sin(Om) * Math.sin(u) * Math.cos(iv)), D * (Math.sin(Om) * Math.cos(u) + Math.cos(Om) * Math.sin(u) * Math.cos(iv)), D * Math.sin(u) * Math.sin(iv)];
+  const s = [Math.cos(e.lamS * RAD), Math.sin(e.lamS * RAD), 0];
+  const uM = (e.lamM - e.Om) * RAD; // Lage auf der (mittleren) Bahn
+  const lm = Math.atan2(Math.sin(uM) * Math.cos(iv), Math.cos(uM)) + Om, bm = Math.asin(Math.sin(uM) * Math.sin(iv));
+  const mv = [D * Math.cos(bm) * Math.cos(lm), D * Math.cos(bm) * Math.sin(lm), D * Math.sin(bm)];
+  const Re = D * 0.12, Rm = D * 0.035, O = P([0, 0, 0]);
+  // Erdbahnebene
+  ctx.beginPath(); for (let i = 0; i <= 96; i++) { const a = i / 96 * 2 * Math.PI, p = P([1.5 * D * Math.cos(a), 1.5 * D * Math.sin(a), 0]); i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); }
+  ctx.fillStyle = 'rgba(77,163,255,.07)'; ctx.fill(); ctx.strokeStyle = 'rgba(77,163,255,.35)'; ctx.lineWidth = 1; ctx.stroke();
+  for (const r of [0.5, 1]) { ctx.beginPath(); for (let i = 0; i <= 96; i++) { const a = i / 96 * 2 * Math.PI, p = P([r * D * Math.cos(a), r * D * Math.sin(a), 0]); i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); } ctx.strokeStyle = 'rgba(77,163,255,.14)'; ctx.stroke(); }
+  const lp = P([1.45 * D * ca, 1.45 * D * sa, 0]);
+  ctx.fillStyle = 'rgba(170,178,220,.9)'; ctx.font = '13px Lexend,sans-serif'; ctx.textAlign = 'right'; ctx.fillText('Erdbahnebene', Math.min(W - 12, lp.x), lp.y - 8); ctx.textAlign = 'center';
+  // Knotenlinie
+  if (st.incl > 0.01) {
+    const n1 = P(orb(0)), n2 = P(orb(Math.PI));
+    ctx.setLineDash([5, 5]); ctx.strokeStyle = 'rgba(255,200,61,.55)'; ctx.beginPath(); ctx.moveTo(n1.x, n1.y); ctx.lineTo(n2.x, n2.y); ctx.stroke(); ctx.setLineDash([]);
+    for (const n of [n1, n2]) { ctx.fillStyle = C.sun; ctx.beginPath(); ctx.moveTo(n.x, n.y - 6); ctx.lineTo(n.x + 6, n.y); ctx.lineTo(n.x, n.y + 6); ctx.lineTo(n.x - 6, n.y); ctx.fill(); }
+    ctx.fillStyle = C.sun; ctx.fillText('Knoten', n1.x, n1.y - 12); ctx.fillText('Knoten', n2.x, n2.y - 12);
+  }
+  const items = [];
+  // Sonne
+  const sp = P([s[0] * 1.7 * D, s[1] * 1.7 * D, 0]);
+  { // Sonne möglichst ganz im Bild: auf derselben Richtung näher heranholen, aber immer außerhalb der Mondbahn
+    const rr = D * 0.2 + 6, dx = sp.x - O.x, dy = sp.y - O.y, L0 = Math.hypot(dx, dy);
+    if (L0 > 1) { const ux = dx / L0, uy = dy / L0; let t = L0;
+      if (ux > 0) t = Math.min(t, (W - rr - O.x) / ux); if (ux < 0) t = Math.min(t, (rr - O.x) / ux);
+      if (uy > 0) t = Math.min(t, (H - rr - O.y) / uy); if (uy < 0) t = Math.min(t, (rr + 40 - O.y) / uy);
+      t = Math.max(t, D * 1.3); sp.x = O.x + ux * t; sp.y = O.y + uy * t; } }
+  items.push({ d: sp.d, f: () => {
+    const g = ctx.createRadialGradient(sp.x, sp.y, 0, sp.x, sp.y, D * 0.5); g.addColorStop(0, 'rgba(255,214,90,.55)'); g.addColorStop(1, 'rgba(255,200,61,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(sp.x, sp.y, D * 0.5, 0, 7); ctx.fill();
+    const g2 = ctx.createRadialGradient(sp.x, sp.y, 0, sp.x, sp.y, D * 0.2); g2.addColorStop(0, '#fff6cf'); g2.addColorStop(1, C.sun);
+    ctx.fillStyle = g2; ctx.beginPath(); ctx.arc(sp.x, sp.y, D * 0.2, 0, 7); ctx.fill();
+    ctx.fillStyle = '#1a1400'; ctx.font = '600 14px Lexend,sans-serif'; ctx.fillText('Sonne', sp.x, sp.y + 5);
+  } });
+  // Mondbahn in Stücken (oberhalb durchgezogen, unterhalb gestrichelt)
+  const N = 120;
+  for (let i = 0; i < N; i++) {
+    const u1 = i / N * 2 * Math.PI, u2 = (i + 1) / N * 2 * Math.PI, a = orb(u1), b = orb(u2), pa = P(a), pb = P(b), up = a[2] + b[2] >= -0.01;
+    items.push({ d: (pa.d + pb.d) / 2, f: () => { ctx.strokeStyle = up ? 'rgba(238,241,255,.85)' : 'rgba(238,241,255,.35)'; ctx.lineWidth = up ? 1.6 : 1.2; ctx.setLineDash(up ? [] : [4, 4]); ctx.beginPath(); ctx.moveTo(pa.x, pa.y); ctx.lineTo(pb.x, pb.y); ctx.stroke(); ctx.setLineDash([]); } });
+  }
+  // Schatten
+  const away = (v, L) => [v[0] - s[0] * L, v[1] - s[1] * L, v[2] - s[2] * L];
+  if (st.shadow) {
+    const L = 1.45 * D, eE = P(away([0, 0, 0], L)), um = Re + (D * 0.0734 - Re) * L / D, pe = Re + (D * 0.134 - Re) * L / D;
+    items.push({ d: eE.d / 2 - 1, f: () => { capsule(ctx, O, eE, Re, pe); ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.fill(); capsule(ctx, O, eE, Re, um); ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fill(); } });
+    const mp = P(mv), mE = P(away(mv, 1.06 * D));
+    items.push({ d: (mp.d + mE.d) / 2, f: () => { capsule(ctx, mp, mE, Rm, Re * 0.55); ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.fill(); capsule(ctx, mp, mE, Rm, 1); ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fill(); } });
+  }
+  // Körper mit Beleuchtung von der Sonnenseite
+  const body = (c, r, light, dark, label, below) => () => {
+    const sx = sp.x - c.x, sy = sp.y - c.y, l = Math.hypot(sx, sy) || 1, f = Math.min(1, l / (D * 1.7)) * 0.75;
+    const g = ctx.createRadialGradient(c.x + sx / l * r * f, c.y + sy / l * r * f, r * 0.1, c.x, c.y, r * 1.6);
+    g.addColorStop(0, light); g.addColorStop(0.6, dark); g.addColorStop(1, '#05070f');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(c.x, c.y, r, 0, 7); ctx.fill();
+    ctx.fillStyle = C.ink; ctx.font = '600 14px Lexend,sans-serif'; ctx.fillText(label, c.x, c.y + (below ? r + 18 : -r - 8));
+  };
+  items.push({ d: O.d, f: body(O, Re, '#9fd0ff', '#1f5fae', 'Erde', true) });
+  if (T) { const q = P(T.Uecl.map(v => v * Re)); items.push({ d: O.d + 0.5, f: () => { if (q.d < O.d - 1) return; ctx.fillStyle = C.red; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(q.x, q.y, 4.5, 0, 7); ctx.fill(); ctx.stroke(); ctx.font = '12px Lexend,sans-serif'; ctx.fillStyle = C.ink; ctx.textAlign = 'left'; ctx.fillText(PLACES[st.place][0], q.x + 8, q.y - 6); ctx.textAlign = 'center'; } }); }
+  const mp = P(mv), redK = overlap(e.rM, e.umb, sep(e.lamM, e.bet, e.lamS + 180, 0));
+  items.push({ d: mp.d, f: body(mp, Rm, mixHex('#f2efe6', '#c4553a', redK), mixHex('#6d6a63', '#5a1a0e', redK), 'Mond', false) });
+  items.sort((a, b) => a.d - b.d).forEach(i => i.f());
+}
+
+// ---------- Kleine Karte ----------
+function drawMini(e) {
+  const { ctx, W, H } = cv.mini; if (!W) return;
+  ctx.clearRect(0, 0, W, H);
+  const cx = W / 2, cy = (H - 26) / 2 + 4, R = Math.min(W, H - 26) * 0.36;
+  ctx.strokeStyle = 'rgba(170,178,220,.5)'; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.stroke();
+  ctx.fillStyle = C.sun; ctx.beginPath(); ctx.arc(cx, cy, 8, 0, 7); ctx.fill();
+  const lE = (e.lamS + 180) * RAD, ex = cx + R * Math.cos(lE), ey = cy - R * Math.sin(lE);
+  const diff = Math.abs(wrap(e.lamS - e.Om)), season = st.incl > 0.01 && (diff < 17 || diff > 163);
+  if (st.incl > 0.01) { const o = e.Om * RAD, L = R * 0.55; ctx.strokeStyle = season ? C.red : C.sun; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(ex - L * Math.cos(o), ey + L * Math.sin(o)); ctx.lineTo(ex + L * Math.cos(o), ey - L * Math.sin(o)); ctx.stroke(); ctx.lineWidth = 1; }
+  ctx.fillStyle = C.earth; ctx.beginPath(); ctx.arc(ex, ey, 5, 0, 7); ctx.fill();
+  ctx.font = '12px Lexend,sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = season ? C.red : C.muted;
+  ctx.fillText(st.incl > 0.01 ? (season ? 'Finsternis-Saison' : 'Knotenlinie') : 'Erde um die Sonne', cx, H - 10);
+}
+
+// ---------- Himmelsfenster ----------
+// Fester Beobachtungsort für die ganze Finsternis: der Ort, an dem sie beim Höhepunkt am stärksten ist.
+// Seine Parallaxe verschiebt den Mond während des ganzen Ablaufs gleich (Weg bleibt eine gerade Linie).
+const shiftCache = new Map();
+function sunShift(e) {
+  const E = wrap(e.elong); if (Math.abs(E) > 40) return [0, 0];
+  const key = Math.round((st.t - E / 12.19 * 864e5) / 864e5) + '|' + st.incl.toFixed(3);
+  if (!shiftCache.has(key)) {
+    const t0 = Math.abs(E) < 3 ? st.t : nextSyzygy(st.t, 0, E > 0 ? -1 : 1), tm = refine(t0, st.incl, 'sofi'), m = ephem(tm, st.incl);
+    const x = -wrap(m.lamM - m.lamS) * Math.cos(m.bet * RAD), y = m.bet, l = Math.hypot(x, y), k = l > 1e-9 ? Math.min(l, m.piM) / l : 0;
+    shiftCache.set(key, [-x * k, -y * k]);
+  }
+  return shiftCache.get(key);
+}
+function compass(ctx, W, H, col) { ctx.font = '12px Lexend,sans-serif'; ctx.fillStyle = col; ctx.textAlign = 'left'; ctx.fillText('Osten', 8, H - 8); ctx.textAlign = 'right'; ctx.fillText('Westen', W - 8, H - 8); ctx.textAlign = 'center'; }
+function drawSkySunIdeal(e) {
+  const { ctx, W, H } = cv.skySun; if (!W) return;
+  const sc = Math.min(W, H) / 2 / 1.25, cx = W / 2, cy = H / 2, rS = e.rS * sc, rM = e.rM * 1.0166 * sc;
+  let x = -wrap(e.lamM - e.lamS) * Math.cos(e.bet * RAD), y = e.bet, len = Math.hypot(x, y);
+  const sh = sunShift(e); x += sh[0]; y += sh[1];
+  const dd = Math.hypot(x, y) * sc, cov = overlap(rS, rM, dd), dark = Math.pow(cov, 5);
+  const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+  const top = mix([74, 150, 230], [8, 11, 29], dark), bot = mix([150, 200, 245], [20, 26, 60], dark);
+  const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, `rgb(${top})`); g.addColorStop(1, `rgb(${bot})`);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); if (dark > 0.5) drawStars(ctx, W, H, (dark - 0.5) * 1.6);
+  const total = cov > 0.999 && rM >= rS;
+  if (total) { const gc = ctx.createRadialGradient(cx, cy, rS, cx, cy, rS * 3.2); gc.addColorStop(0, 'rgba(255,255,255,.85)'); gc.addColorStop(0.35, 'rgba(220,230,255,.3)'); gc.addColorStop(1, 'rgba(220,230,255,0)'); ctx.fillStyle = gc; ctx.beginPath(); ctx.arc(cx, cy, rS * 3.2, 0, 7); ctx.fill(); }
+  else { const gl = ctx.createRadialGradient(cx, cy, rS, cx, cy, rS * 2.4); gl.addColorStop(0, 'rgba(255,240,190,.75)'); gl.addColorStop(1, 'rgba(255,240,190,0)'); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(cx, cy, rS * 2.4, 0, 7); ctx.fill(); }
+  const gs = ctx.createRadialGradient(cx, cy, 0, cx, cy, rS); gs.addColorStop(0, '#fffbe8'); gs.addColorStop(1, '#ffd25a');
+  ctx.fillStyle = gs; ctx.beginPath(); ctx.arc(cx, cy, rS, 0, 7); ctx.fill();
+  const mx = cx + x * sc, my = cy - y * sc;
+  if (cov > 0) { ctx.fillStyle = '#121528'; ctx.beginPath(); ctx.arc(mx, my, rM, 0, 7); ctx.fill(); }
+  else if (Math.abs(mx - cx) < W && Math.abs(my - cy) < H) { ctx.setLineDash([4, 4]); ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.beginPath(); ctx.arc(mx, my, rM, 0, 7); ctx.stroke(); ctx.setLineDash([]); }
+  compass(ctx, W, H, dark > 0.5 ? 'rgba(238,241,255,.75)' : 'rgba(10,30,70,.7)');
+  const far = Math.abs(wrap(e.lamM - e.lamS));
+  $('cSun').textContent = cov > 0 ? (total ? 'Sonne ganz bedeckt – die Korona leuchtet, Sterne werden sichtbar.' : rM < rS && dd < rS - rM ? 'Ringförmig: Der Mond ist zu klein, ein Feuerring bleibt.' : `Sonne zu ${Math.round(cov * 100)} % vom Mond bedeckt.`)
+    : len < 25 ? 'Der Mond (gestrichelt) zieht an der Sonne vorbei – seine Nachtseite ist unsichtbar.' : `Der Mond steht ${Math.round(far)}° von der Sonne entfernt.`;
+}
+function phaseName(E) { return E < 7 || E > 353 ? 'Neumond' : E < 83 ? 'zunehmende Sichel' : E < 97 ? 'zunehmender Halbmond' : E < 173 ? 'zunehmender Mond' : E < 187 ? 'Vollmond' : E < 263 ? 'abnehmender Mond' : E < 277 ? 'abnehmender Halbmond' : 'abnehmende Sichel'; }
+function drawSkyMoonIdeal(e, cl) {
+  const { ctx, W, H } = cv.skyMoon; if (!W) return;
+  const sc = Math.min(W, H) / 2 / 1.7, cx = W / 2, cy = H / 2, r = e.rM * sc, E = e.elong;
+  // Taghimmel nahe der Sonne, Nachthimmel weiter weg – mit weichem Übergang (Dämmerung)
+  const dayK = 0, day = false; // Idealer Ort: Mond immer am Nachthimmel
+  const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, mixHex('#070a1c', '#4a96e6', dayK)); g.addColorStop(1, mixHex('#141a3c', '#96c8f5', dayK));
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); drawStars(ctx, W, H, 0.9 * (1 - dayK));
+  const ax = cx - wrap(e.lamS + 180 - e.lamM) * sc, ay = cy + e.bet * sc, near = Math.hypot(ax - cx, ay - cy) < W + e.pen * sc;
+  // Mond mit Phase
+  ctx.save(); ctx.translate(cx, cy);
+  ctx.globalAlpha = 1 - dayK * 0.75; ctx.fillStyle = '#24273a'; ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
+  const lit = '#ece8dc', c = Math.cos(E * RAD);
+  if (E > 180) ctx.scale(-1, 1);
+  ctx.fillStyle = lit; ctx.beginPath(); ctx.arc(0, 0, r, -Math.PI / 2, Math.PI / 2); ctx.ellipse(0, 0, Math.abs(c) * r, r, 0, Math.PI / 2, 3 * Math.PI / 2, c > 0); ctx.fill();
+  ctx.restore();
+  // Erdschatten auf dem Mond
+  if (near) {
+    ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.clip();
+    // Halbschatten: nach außen hin immer schwächer; Kernschatten mit weichem Rand
+    const ru = e.umb * sc, rp = e.pen * sc, gp = ctx.createRadialGradient(ax, ay, ru, ax, ay, rp);
+    gp.addColorStop(0, 'rgba(10,10,25,.6)'); gp.addColorStop(0.5, 'rgba(10,10,25,.2)'); gp.addColorStop(1, 'rgba(10,10,25,0)');
+    ctx.fillStyle = gp; ctx.beginPath(); ctx.arc(ax, ay, rp, 0, 7); ctx.fill();
+    const gu = ctx.createRadialGradient(ax, ay, 0, ax, ay, ru * 1.06);
+    gu.addColorStop(0, 'rgba(80,20,10,.95)'); gu.addColorStop(0.9, 'rgba(130,40,20,.9)'); gu.addColorStop(1, 'rgba(130,40,20,0)');
+    ctx.fillStyle = gu; ctx.beginPath(); ctx.arc(ax, ay, ru * 1.06, 0, 7); ctx.fill(); ctx.restore();
+    if (st.skyShadow) {
+      ctx.setLineDash([5, 5]); ctx.lineWidth = 1.2;
+      ctx.strokeStyle = 'rgba(170,178,220,.7)'; ctx.beginPath(); ctx.arc(ax, ay, e.pen * sc, 0, 7); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,107,74,.9)'; ctx.beginPath(); ctx.arc(ax, ay, e.umb * sc, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+      ctx.font = '12px Lexend,sans-serif'; ctx.textAlign = 'center';
+      const lab = (txt, rr, col) => { const yT = ay - rr - 6, yB = ay + rr + 16; ctx.fillStyle = col; ctx.fillText(txt, ax, yT > 16 ? yT : yB); };
+      lab('Kernschatten', e.umb * sc, C.red); lab('Halbschatten', e.pen * sc, C.muted);
+    }
+  }
+  compass(ctx, W, H, day ? 'rgba(10,30,70,.7)' : 'rgba(238,241,255,.7)');
+  const sup = e.dist < 362000 && Math.abs(E - 180) < 10 ? ' Supermond: Der Mond ist der Erde besonders nah.' : '';
+  $('cMoon').textContent = cl.kind === 'mofi' ? (cl.type === 'halbschatten' ? 'Der Mond streift nur den Halbschatten und wird kaum dunkler.' : cl.type === 'total' ? 'Der Mond steckt ganz im Kernschatten und leuchtet kupferrot (Blutmond).' : 'Ein Teil des Mondes liegt im Kernschatten der Erde.')
+    : (day ? `${phaseName(E)} – der Mond steht nah an der Sonne und ist am Taghimmel kaum zu sehen.` : `${phaseName(E)}.`) + sup;
+}
+
+// ---------- Beobachtungsort: Tag und Nacht, Horizont ----------
+const PLACES = [['Backnang', 48.946, 9.430], ['Hamburg', 53.551, 9.994], ['Mallorca (Palma)', 39.570, 2.650], ['Reykjavík', 64.146, -21.942], ['New York', 40.713, -74.006], ['Kapstadt', -33.925, 18.424], ['Sydney', -33.869, 151.209]];
+st.place = 0; // Index in PLACES, -1 = Ort der stärksten Finsternis
+const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], sub3 = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const len3 = a => Math.hypot(a[0], a[1], a[2]), unit3 = a => { const l = len3(a); return [a[0] / l, a[1] / l, a[2] / l]; };
+function topo(e) {
+  const [, lat, lon] = PLACES[st.place], eps = (23.4393 - 3.563e-7 * e.d) * RAD, ce = Math.cos(eps), se = Math.sin(eps);
+  const toEq = (lam, bet, r) => { const l = lam * RAD, b = bet * RAD, x = Math.cos(b) * Math.cos(l), y = Math.cos(b) * Math.sin(l), z = Math.sin(b); return [r * x, r * (y * ce - z * se), r * (y * se + z * ce)]; };
+  const lst = (280.46061837 + 360.98564736629 * e.d + lon) * RAD, f = lat * RAD;
+  const U = [Math.cos(f) * Math.cos(lst), Math.cos(f) * Math.sin(lst), Math.sin(f)], Ea = [-Math.sin(lst), Math.cos(lst), 0], No = [-Math.sin(f) * Math.cos(lst), -Math.sin(f) * Math.sin(lst), Math.cos(f)];
+  const O = U.map(v => v * 6378.14), enu = v => { const w = sub3(v, O); return [dot3(w, Ea), dot3(w, No), dot3(w, U)]; };
+  const m = enu(toEq(e.lamM, e.bet, e.dist)), s = enu(toEq(e.lamS, 0, 1.496e8)), a = enu(toEq(e.lamS + 180, 0, e.dist));
+  const Uecl = [U[0], U[1] * ce + U[2] * se, -U[1] * se + U[2] * ce]; // Ort im Raumbild (ekliptikale Lage)
+  return { m, s, a, Uecl };
+}
+const altOf = v => Math.asin(v[2] / len3(v)) / RAD, azOf = v => norm(Math.atan2(v[0], v[1]) / RAD);
+function frame(v) { const n = unit3(v), A = Math.atan2(n[0], n[1]), h = Math.asin(n[2]); return { n, ea: [Math.cos(A), -Math.sin(A), 0], eh: [-Math.sin(A) * Math.sin(h), -Math.cos(A) * Math.sin(h), Math.cos(h)] }; }
+const offs = (v, F) => { const z = dot3(v, F.n); return [Math.atan2(dot3(v, F.ea), z) / RAD, Math.atan2(dot3(v, F.eh), z) / RAD]; };
+const DIRS = ['Norden', 'Nordosten', 'Osten', 'Südosten', 'Süden', 'Südwesten', 'Westen', 'Nordwesten'];
+const dirName = az => DIRS[Math.round(az / 45) % 8];
+function skyPaint(ctx, W, H, sunAlt, darken) {
+  const dayK = Math.max(0, Math.min(1, (sunAlt + 8) / 12)) * (1 - darken), glow = Math.max(0, 1 - Math.abs(sunAlt + 1) / 7) * 0.65 * (1 - darken);
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, mixHex('#070a1c', '#4a96e6', dayK)); g.addColorStop(1, mixHex(mixHex('#141a3c', '#96c8f5', dayK), '#f0a060', glow));
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); drawStars(ctx, W, H, 0.9 * Math.max(0, 1 - dayK * 1.6));
+  return dayK;
+}
+function ground(ctx, W, H, yh, dayK) {
+  if (yh >= H) return;
+  const y = Math.max(0, yh), g = ctx.createLinearGradient(0, y, 0, H);
+  g.addColorStop(0, mixHex('#16241a', '#4d6b3a', dayK)); g.addColorStop(1, mixHex('#0a120c', '#2c4224', dayK));
+  ctx.fillStyle = g; ctx.fillRect(0, y, W, H - y);
+  if (yh > 0) { ctx.strokeStyle = 'rgba(238,241,255,.55)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, yh); ctx.lineTo(W, yh); ctx.stroke(); ctx.fillStyle = 'rgba(238,241,255,.8)'; ctx.font = '12px Lexend,sans-serif'; ctx.textAlign = 'right'; ctx.fillText('Horizont', W - 8, Math.min(H - 6, yh + 15)); ctx.textAlign = 'center'; }
+}
+function label(ctx, txt) { ctx.font = '12px Lexend,sans-serif'; ctx.textAlign = 'left'; ctx.fillStyle = 'rgba(238,241,255,.85)'; ctx.fillText(txt, 8, 16); ctx.textAlign = 'center'; }
+const hoch = a => `${Math.round(Math.abs(a))}° ${a >= 0 ? 'über' : 'unter'} dem Horizont`;
+function localSun(e, T) {
+  const F = frame(T.s), [x, y] = offs(T.m, F), rM = Math.asin(1737.4 / len3(T.m)) / RAD;
+  return { x, y, rM, rS: e.rS, cov: overlap(e.rS, rM, Math.hypot(x, y)), alt: altOf(T.s), az: azOf(T.s) };
+}
+function drawSkySun(e, T) {
+  if (st.place < 0) return drawSkySunIdeal(e);
+  const { ctx, W, H } = cv.skySun; if (!W) return;
+  const L = localSun(e, T), sc = Math.min(W, H) / 2 / 1.25, cx = W / 2, cy = H / 2, rS = L.rS * sc, rM = L.rM * sc, up = L.alt > -L.rS;
+  const vis = up ? L.cov : 0, total = L.cov > 0.999 && L.rM >= L.rS, dayK = skyPaint(ctx, W, H, L.alt, Math.pow(vis, 12));
+  if (total && up) { const gc = ctx.createRadialGradient(cx, cy, rS, cx, cy, rS * 3.2); gc.addColorStop(0, 'rgba(255,255,255,.85)'); gc.addColorStop(0.35, 'rgba(220,230,255,.3)'); gc.addColorStop(1, 'rgba(220,230,255,0)'); ctx.fillStyle = gc; ctx.beginPath(); ctx.arc(cx, cy, rS * 3.2, 0, 7); ctx.fill(); }
+  else { const gl = ctx.createRadialGradient(cx, cy, rS, cx, cy, rS * 2.4); gl.addColorStop(0, 'rgba(255,240,190,.75)'); gl.addColorStop(1, 'rgba(255,240,190,0)'); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(cx, cy, rS * 2.4, 0, 7); ctx.fill(); }
+  const gs = ctx.createRadialGradient(cx, cy, 0, cx, cy, rS); gs.addColorStop(0, '#fffbe8'); gs.addColorStop(1, L.alt < 4 ? '#ff9f43' : '#ffd25a');
+  ctx.fillStyle = gs; ctx.beginPath(); ctx.arc(cx, cy, rS, 0, 7); ctx.fill();
+  const mx = cx + L.x * sc, my = cy - L.y * sc;
+  if (L.cov > 0) { ctx.fillStyle = '#121528'; ctx.beginPath(); ctx.arc(mx, my, rM, 0, 7); ctx.fill(); }
+  else if (Math.abs(mx - cx) < W && Math.abs(my - cy) < H) { ctx.setLineDash([4, 4]); ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.beginPath(); ctx.arc(mx, my, rM, 0, 7); ctx.stroke(); ctx.setLineDash([]); }
+  ground(ctx, W, H, cy + L.alt * sc, dayK);
+  label(ctx, `Blick nach ${dirName(L.az)} · ${hoch(L.alt)}`);
+  const name = PLACES[st.place][0], sepd = Math.acos(Math.max(-1, Math.min(1, dot3(unit3(T.m), unit3(T.s))))) / RAD;
+  $('cSun').textContent = !up ? `Die Sonne steht unter dem Horizont – in ${name} ist ${L.alt > -6 ? 'Dämmerung' : 'Nacht'}.`
+    : L.cov > 0 ? (total ? 'Sonne ganz bedeckt – die Korona leuchtet, Sterne werden sichtbar.' : L.rM < L.rS && sepd < L.rS - L.rM ? 'Ringförmig: Der Mond ist zu klein, ein Feuerring bleibt.' : `Sonne zu ${Math.round(L.cov * 100)} % vom Mond bedeckt.`)
+    : sepd < 3 ? 'Der Mond (gestrichelt) zieht an der Sonne vorbei – seine Nachtseite ist unsichtbar.' : `Der Mond steht ${Math.round(sepd)}° von der Sonne entfernt.`;
+  return L;
+}
+function drawSkyMoon(e, cl, T) {
+  if (st.place < 0) return drawSkyMoonIdeal(e, cl);
+  const { ctx, W, H } = cv.skyMoon; if (!W) return;
+  const F = frame(T.m), sc = Math.min(W, H) / 2 / 1.7, cx = W / 2, cy = H / 2, rM = Math.asin(1737.4 / len3(T.m)) / RAD, r = rM * sc;
+  const mAlt = altOf(T.m), sAlt = altOf(T.s), dayK = skyPaint(ctx, W, H, sAlt, 0);
+  const [sx, sy] = offs(T.a, F), ax = cx + sx * sc, ay = cy - sy * sc;
+  const psi = Math.acos(Math.max(-1, Math.min(1, dot3(unit3(T.m), unit3(T.s))))), th = Math.atan2(dot3(T.s, F.eh), dot3(T.s, F.ea));
+  ctx.save(); ctx.translate(cx, cy); ctx.rotate(-th);
+  ctx.globalAlpha = 1 - dayK * 0.75; ctx.fillStyle = '#24273a'; ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
+  const c = Math.cos(psi); ctx.fillStyle = '#ece8dc'; ctx.beginPath(); ctx.arc(0, 0, r, -Math.PI / 2, Math.PI / 2); ctx.ellipse(0, 0, Math.abs(c) * r, r, 0, Math.PI / 2, 3 * Math.PI / 2, c > 0); ctx.fill();
+  ctx.restore();
+  if (Math.hypot(ax - cx, ay - cy) < W + e.pen * sc) {
+    ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.clip();
+    const ru = e.umb * sc, rp = e.pen * sc, gp = ctx.createRadialGradient(ax, ay, ru, ax, ay, rp);
+    gp.addColorStop(0, 'rgba(10,10,25,.6)'); gp.addColorStop(0.5, 'rgba(10,10,25,.2)'); gp.addColorStop(1, 'rgba(10,10,25,0)');
+    ctx.fillStyle = gp; ctx.beginPath(); ctx.arc(ax, ay, rp, 0, 7); ctx.fill();
+    const gu = ctx.createRadialGradient(ax, ay, 0, ax, ay, ru * 1.06);
+    gu.addColorStop(0, 'rgba(80,20,10,.95)'); gu.addColorStop(0.9, 'rgba(130,40,20,.9)'); gu.addColorStop(1, 'rgba(130,40,20,0)');
+    ctx.fillStyle = gu; ctx.beginPath(); ctx.arc(ax, ay, ru * 1.06, 0, 7); ctx.fill(); ctx.restore();
+    if (st.skyShadow) {
+      ctx.setLineDash([5, 5]); ctx.lineWidth = 1.2;
+      ctx.strokeStyle = 'rgba(170,178,220,.7)'; ctx.beginPath(); ctx.arc(ax, ay, e.pen * sc, 0, 7); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,107,74,.9)'; ctx.beginPath(); ctx.arc(ax, ay, e.umb * sc, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+      ctx.font = '12px Lexend,sans-serif'; ctx.textAlign = 'center';
+      const lab = (txt, rr, col) => { const yT = ay - rr - 6, yB = ay + rr + 16; ctx.fillStyle = col; ctx.fillText(txt, ax, yT > 30 ? yT : yB); };
+      lab('Kernschatten', e.umb * sc, C.red); lab('Halbschatten', e.pen * sc, C.muted);
+    }
+  }
+  ground(ctx, W, H, cy + mAlt * sc, dayK);
+  label(ctx, `Blick nach ${dirName(azOf(T.m))} · ${hoch(mAlt)}`);
+  const name = PLACES[st.place][0], E = psi / RAD, ph = phaseName(e.elong);
+  $('cMoon').textContent = mAlt < -rM ? `Der Mond steht unter dem Horizont – von ${name} aus gerade nicht zu sehen.`
+    : cl.kind === 'mofi' ? (cl.type === 'halbschatten' ? 'Der Mond streift nur den Halbschatten und wird kaum dunkler.' : cl.type === 'total' ? 'Der Mond steckt ganz im Kernschatten und leuchtet kupferrot (Blutmond).' : 'Ein Teil des Mondes liegt im Kernschatten der Erde.')
+    : `${ph[0].toUpperCase() + ph.slice(1)}${sAlt > 0 ? ' – am Taghimmel' + (E < 40 ? ', nah an der Sonne kaum zu sehen' : '') : ''}.`;
+}
+function placeLine(e, cl, T) {
+  if (st.place < 0) return 'Die Fenster zeigen die Sicht vom Ort, an dem die Finsternis am stärksten ist.';
+  const name = PLACES[st.place][0], sAlt = altOf(T.s), mAlt = altOf(T.m);
+  if (cl.kind === 'sofi') {
+    const L = localSun(e, T);
+    if (sAlt < -e.rS) return `In ${name}: nicht zu sehen – die Sonne steht unter dem Horizont.`;
+    if (L.cov <= 0) return `In ${name}: nicht zu sehen – der Mondschatten verfehlt diesen Ort.`;
+    if (L.cov > 0.999 && L.rM >= L.rS) return `In ${name}: totale Finsternis – die Sonne ist ganz bedeckt, ${hoch(sAlt)}.`;
+    return `In ${name}: Sonne zu ${Math.round(L.cov * 100)} % bedeckt, ${hoch(sAlt)}.`;
+  }
+  if (cl.kind === 'mofi') return mAlt > 0 ? `In ${name}: zu sehen, der Mond steht ${hoch(mAlt)}.` : `In ${name}: nicht zu sehen – der Mond steht unter dem Horizont.`;
+  return `In ${name} ist ${sAlt > 0 ? 'Tag' : sAlt > -6 ? 'Dämmerung' : 'Nacht'} · Sonne ${Math.round(sAlt)}°, Mond ${Math.round(mAlt)}° über dem Horizont.`;
+}
+
+// ---------- Status, Logbuch ----------
+const TITLES = { sofi: { total: 'Totale Sonnenfinsternis', ring: 'Ringförmige Sonnenfinsternis', partiell: 'Partielle Sonnenfinsternis' }, mofi: { total: 'Totale Mondfinsternis', partiell: 'Partielle Mondfinsternis', halbschatten: 'Halbschatten-Mondfinsternis' } };
+const ns = b => b >= 0 ? 'nördlich' : 'südlich';
+function missText(e, newMoon) { return newMoon ? `Mond ${fmt(Math.abs(e.bet))}° ${ns(e.bet)} der Sonne` : `Mond ${fmt(Math.abs(e.bet))}° ${ns(e.bet)} vom Erdschatten`; }
+function updateStatus(e, cl) {
+  const E = e.elong, nm = E < 12 || E > 348, fm = Math.abs(E - 180) < 12;
+  let badge = 'Keine Finsternis', title, text, col = C.muted;
+  if (cl.kind === 'none') {
+    title = nm ? 'Neumond – keine Finsternis' : fm ? 'Vollmond – keine Finsternis' : 'Keine Finsternis';
+    text = nm ? `Der Mond zieht ${fmt(Math.abs(e.bet))}° ${ns(e.bet)} an der Sonne vorbei. Sein Schatten verfehlt die Erde.`
+      : fm ? `Der Mond zieht ${fmt(Math.abs(e.bet))}° ${ns(e.bet)} am Erdschatten vorbei.`
+      : 'Sonne, Erde und Mond stehen nicht auf einer Linie.';
+  } else {
+    title = TITLES[cl.kind][cl.type]; badge = cl.kind === 'sofi' ? 'Sonnenfinsternis' : 'Mondfinsternis'; col = cl.kind === 'sofi' ? C.sun : C.red;
+    text = cl.kind === 'sofi'
+      ? (cl.type === 'partiell' ? `Nur der Halbschatten des Mondes trifft die Erde – zu sehen auf der ${e.bet >= 0 ? 'Nord' : 'Süd'}halbkugel.` : `Der Mond steht zwischen Sonne und Erde. Sein ${cl.type === 'ring' ? 'Schattenkegel ist zu kurz: Der Mond ist gerade weiter weg und wirkt kleiner als die Sonne.' : 'Kernschatten trifft die Erde in einem schmalen Streifen.'}`)
+      : (cl.type === 'halbschatten' ? 'Der Mond wandert nur durch den Halbschatten der Erde.' : `Die Erde steht zwischen Sonne und Mond. ${cl.type === 'total' ? 'Der ganze Mond ist im Kernschatten.' : 'Ein Teil des Mondes ist im Kernschatten.'}`);
+  }
+  $('sBadge').textContent = badge; $('sBadge').style.color = col; $('sTitle').textContent = title; $('sText').textContent = text;
+  const dk = Math.round(e.dist / 1000) * 1000, dn = e.dist < 365000 ? ' (Erdnähe)' : e.dist > 400000 ? ' (Erdferne)' : '';
+  $('sSub').textContent = `Mond: ${phaseName(E)} · ${dk.toLocaleString('de-DE')} km entfernt${dn}`;
+}
+function logEvent(ms, isNew) {
+  const kind = isNew ? 'sofi' : 'mofi', t = refine(ms, st.incl, kind), e = ephem(t, st.incl), cl = classify(e);
+  if (st.log.length && Math.abs(st.log[0].t - t) < 864e5) return t;
+  st.log.unshift({ t, cls: cl.kind, html: `${dShort(t)} · ${isNew ? 'Neumond' : 'Vollmond'}: ` + (cl.kind === 'none' ? `keine Finsternis (${missText(e, isNew)})` : `<b>${TITLES[cl.kind][cl.type]}</b>`) });
+  st.log.length = Math.min(st.log.length, 40);
+  $('log').innerHTML = st.log.map(l => `<li class="${l.cls}">${l.html}</li>`).join('');
+  if (st.onSyzygy) st.onSyzygy(t, isNew, cl);
+  return t;
+}
+
+// ---------- Steuerung ----------
+function render() {
+  const e = ephem(st.t, st.incl), cl = classify(e);
+  $('dDate').textContent = dtf.format(st.t); $('dTime').textContent = tmf.format(st.t) + ' Uhr';
+  const T = st.place >= 0 ? topo(e) : null;
+  drawSpace(e, cl, T); drawMini(e); drawSkySun(e, T); drawSkyMoon(e, cl, T); updateStatus(e, cl); $('sLoc').textContent = placeLine(e, cl, T);
+  const nm = st.place >= 0 ? PLACES[st.place][0] : 'der Erde'; $('hSun').textContent = `Blick von ${nm} zur Sonne`; $('hMoon').textContent = `Blick von ${nm} zum Mond`;
+  if (st.after) st.after(e, cl, T);
+}
+const S0 = 5 / 1440, SF = 8640, speedOf = v => S0 * Math.pow(SF, v / 1000), speedVal = s => Math.round(1000 * Math.log(s / S0) / Math.log(SF));
+function speedLabel() { const s = st.speed, mi = s * 1440; $('vSpeed').textContent = mi < 60 ? `${fmt(mi, mi < 10 ? 1 : 0)} Minuten pro Sekunde` : s < 1 ? `${fmt(s * 24, s * 24 < 10 ? 1 : 0)} Stunden pro Sekunde` : `${fmt(s, s < 10 ? 1 : 0)} Tage pro Sekunde`; }
+st.speed = speedOf(+$('rSpeed').value); speedLabel();
+$('rSpeed').oninput = ev => { st.speed = speedOf(+ev.target.value); speedLabel(); };
+function setPlay(p) { st.play = p; $('bPlay').textContent = p ? '❚❚ Pause' : '▶ Start'; }
+$('bPlay').onclick = () => setPlay(!st.play);
+function nextSy(t, target) { let ts = nextSyzygy(t, target); if (ts - t < 0.5 * 864e5 && Math.abs(ts - t) < 864e5 && st.log.length && Math.abs(st.log[0].t - ts) < 864e5) ts = nextSyzygy(ts + 864e5, target); return ts; }
+function jump(isNew) { setPlay(false); const t = nextSy(st.t, isNew ? 0 : 180); setT(logEvent(t, isNew)); }
+$('bNew').onclick = () => jump(true); $('bFull').onclick = () => jump(false);
+$('bEcl').onclick = () => {
+  setPlay(false); let t = st.t;
+  for (let i = 0; i < 80; i++) {
+    const tn = nextSy(t, 0), tf = nextSy(t, 180), isNew = tn < tf, ts = isNew ? tn : tf;
+    const tt = logEvent(ts, isNew), c = classify(ephem(tt, st.incl));
+    t = tt; if (c.kind !== 'none') break;
+    t = ts + 864e5;
+  }
+  setT(t);
+};
+function setIncl(v) {
+  st.incl = v; $('rInc').value = v; $('vInc').textContent = fmt(v) + '°';
+  $('bFlat').classList.toggle('on', v < 0.01); $('bReal').classList.toggle('on', Math.abs(v - INC) < 0.01); paintTrack(); dirty = true;
+}
+$('bFlat').onclick = () => setIncl(0); $('bReal').onclick = () => setIncl(INC);
+$('rInc').oninput = ev => setIncl(+ev.target.value);
+$('cExag').onchange = ev => { st.exag = ev.target.checked; dirty = true; };
+$('cShadow').onchange = ev => { st.shadow = ev.target.checked; dirty = true; };
+$('cSkyShadow').onchange = ev => { st.skyShadow = ev.target.checked; dirty = true; };
+function setView(id) {
+  st.view = id; ['vTilt', 'vTop', 'vSide'].forEach(b => $(b).classList.toggle('on', b === id));
+  if (id === 'vTilt') { st.el = 22; } if (id === 'vTop') { st.el = 90; }
+  if (id === 'vSide') { const e = ephem(st.t, INC), o = e.Om * RAD, ls = e.lamS * RAD, away = Math.cos(o) * Math.cos(ls) + Math.sin(o) * Math.sin(ls) > 0 ? -90 : 90; st.el = 3; st.az = e.Om + away + (away > 0 ? -30 : 30); }
+  dirty = true;
+}
+['vTilt', 'vTop', 'vSide'].forEach(b => $(b).onclick = () => setView(b));
+$('sPlace').innerHTML = PLACES.map((p, i) => `<option value="${i}">${p[0]}</option>`).join('') + '<option value="-1">Ort der stärksten Finsternis</option>';
+$('sPlace').onchange = ev => { st.place = +ev.target.value; dirty = true; };
+const pad = n => String(n).padStart(2, '0');
+function toLocalInput(ms) { const d = new Date(ms); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`; }
+$('bGo').onclick = () => { const v = $('iDate').value; if (v) { const ms = new Date(v).getTime(); if (!isNaN(ms)) { setPlay(false); setT(ms); } } };
+$('bNow').onclick = () => { setPlay(false); setT(Date.now()); };
+const EX = [['Totale SoFi 12.08.2026', Date.UTC(2026, 7, 12, 17, 47), 'sofi'], ['Totale MoFi 03.03.2026', Date.UTC(2026, 2, 3, 11, 38), 'mofi'], ['Partielle MoFi 28.08.2026', Date.UTC(2026, 7, 28, 4, 13), 'mofi'], ['Ringförmige SoFi 06.02.2027', Date.UTC(2027, 1, 6, 16, 2), 'sofi'], ['Totale SoFi 02.08.2027', Date.UTC(2027, 7, 2, 10, 10), 'sofi']];
+$('examples').innerHTML = EX.map((x, i) => `<button data-i="${i}">${x[0]}</button>`).join('');
+$('examples').onclick = ev => { const b = ev.target.closest('button'); if (!b) return; const x = EX[+b.dataset.i]; setIncl(INC); setPlay(false); setT(refine(x[1], INC, x[2])); };
+// Ziehen zum Drehen
+const fig = $('fig'); let drag = null;
+fig.addEventListener('pointerdown', ev => { drag = [ev.clientX, ev.clientY, st.az, st.el]; fig.setPointerCapture(ev.pointerId); fig.style.cursor = 'grabbing'; });
+fig.addEventListener('pointermove', ev => { if (!drag) return; st.az = drag[2] - (ev.clientX - drag[0]) * 0.4; st.el = Math.max(-10, Math.min(90, drag[3] + (ev.clientY - drag[1]) * 0.3)); ['vTilt', 'vTop', 'vSide'].forEach(b => $(b).classList.remove('on')); dirty = true; });
+const endDrag = () => { drag = null; fig.style.cursor = 'grab'; };
+fig.addEventListener('pointerup', endDrag); fig.addEventListener('pointercancel', endDrag);
+
+// ---------- Zeitschiene ----------
+st.anchor = st.t; st.win = 0.125;
+const WINS = [[1 / 48, '±30 Min.'], [0.125, '±3 Std.'], [0.5, '±12 Std.'], [3, '±3 Tage'], [15, '±15 Tage']];
+$('wins').innerHTML = WINS.map((w, i) => `<button data-i="${i}">${w[1]}</button>`).join('');
+const fT = new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Berlin', hour: '2-digit', minute: '2-digit' });
+const fDT = new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Berlin', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+const fD = new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Berlin', day: '2-digit', month: '2-digit', year: 'numeric' });
+function paintTrack() {
+  if (!st.trackColor) { $('rTime').style.setProperty('--trk', '#1a2350'); return; }
+  const n = 240, w = st.win * 864e5, cols = [];
+  for (let i = 0; i < n; i++) {
+    const c = classify(ephem(st.anchor - w + (i + 0.5) / n * 2 * w, st.incl));
+    cols.push(c.kind === 'sofi' ? C.sun : c.kind === 'mofi' ? (c.type === 'halbschatten' ? '#8a5a78' : C.red) : '#1a2350');
+  }
+  const stops = []; let s = 0;
+  for (let i = 1; i <= n; i++) if (i === n || cols[i] !== cols[s]) { stops.push(`${cols[s]} ${(s / n * 100).toFixed(2)}% ${(i / n * 100).toFixed(2)}%`); s = i; }
+  $('rTime').style.setProperty('--trk', `linear-gradient(90deg,${stops.join(',')})`);
+}
+function syncScrub() {
+  const w = st.win * 864e5, f = st.win < 1 ? fT : fDT;
+  $('rTime').value = Math.max(-1000, Math.min(1000, Math.round((st.t - st.anchor) / w * 1000)));
+  $('tL').textContent = f.format(st.anchor - w); $('tR').textContent = f.format(st.anchor + w);
+  $('tC').textContent = (st.win < 1 ? fD.format(st.anchor) + ', ' + fT.format(st.anchor) : fDT.format(st.anchor)) + ' Uhr';
+}
+function setT(ms, recenter = true) { st.t = ms; if (recenter) { st.anchor = ms; paintTrack(); } syncScrub(); $('iDate').value = toLocalInput(ms); dirty = true; }
+function setWin(i) {
+  st.win = WINS[i][0]; st.anchor = st.t;
+  [...$('wins').children].forEach((b, k) => b.classList.toggle('on', k === i));
+  st.speed = Math.max(S0, Math.min(S0 * SF, 2 * st.win / 20)); $('rSpeed').value = speedVal(st.speed); speedLabel();
+  paintTrack(); syncScrub(); dirty = true;
+}
+$('wins').onclick = ev => { const b = ev.target.closest('button'); if (b) setWin(+b.dataset.i); };
+$('rTime').oninput = ev => { setPlay(false); st.t = st.anchor + (+ev.target.value) / 1000 * st.win * 864e5; syncScrub(); dirty = true; };
+const stepT = d => { setPlay(false); const nt = st.t + d * st.win * 864e5 / 20; Math.abs(nt - st.anchor) > st.win * 864e5 ? setT(nt) : setT(nt, false); };
+$('bBack').onclick = () => stepT(-1); $('bFwd').onclick = () => stepT(1);
+$('bMid').onclick = () => { setPlay(false); setT(st.anchor, false); };
+// Animationsschleife
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  if (st.play) {
+    const e0 = ephem(st.t, st.incl).elong; let nt = st.t + dt * st.speed * 864e5, wrapped = false;
+    if (nt > st.anchor + st.win * 864e5) { if ($('cLoop').checked) { nt = st.anchor - st.win * 864e5; wrapped = true; } else { st.anchor += 2 * st.win * 864e5; paintTrack(); } }
+    st.t = nt; const e1 = ephem(st.t, st.incl).elong;
+    if (!wrapped) { if (e1 < e0 - 180) logEvent(st.t, true); else if (e0 < 180 && e1 >= 180) logEvent(st.t, false); }
+    syncScrub(); dirty = true;
+  }
+  if (dirty) { dirty = false; render(); }
+  requestAnimationFrame(loop);
+}
+setWin(0); setT(st.t);
+requestAnimationFrame(loop);
+
+// =====================================================================
+// Finsternis-Forscher: Stationen mit Arbeitsaufträgen
+// =====================================================================
+const IDEAL = -1, BACKNANG = 0, MALLORCA = 2;
+const KEY = 'finsternis-forscher-v1';
+const F = { step: 0, max: 0, ans: {}, ok: {}, name: '' };
+try { Object.assign(F, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(F)); } catch (e) { } };
+st.cnt = { nm: 0, sofi: 0 }; st.usedEcl = false; st.ctx = null;
+
+const winIdx = w => WINS.findIndex(x => x[0] === w);
+function setPlace(p) { st.place = p; $('sPlace').value = String(p); dirty = true; }
+function setShadow(on) { st.shadow = on; $('cShadow').checked = on; dirty = true; }
+function setExag(on) { st.exag = on; $('cExag').checked = on; dirty = true; }
+function lock(o) {
+  // Nur zeigen, was die Station braucht
+  const J = o.jumps || [];
+  ['bNew', 'bFull', 'bEcl'].forEach(id => { $(id).hidden = !J.includes(id); });
+  $('gJump').hidden = !J.length;
+  $('gView').hidden = !o.view; $('gShadow').hidden = !o.shadow; $('gTilt').hidden = !o.tilt; $('gPlace').hidden = !o.place;
+  $('ctrl').hidden = !(J.length || o.view || o.shadow || o.tilt || o.place);
+  $('skyS').hidden = !(o.sky === 'sun' || o.sky === 'both'); $('skyM').hidden = !(o.sky === 'moon' || o.sky === 'both');
+  $('skies').hidden = !o.sky; $('skies').classList.toggle('one', o.sky === 'sun' || o.sky === 'moon');
+  $('miniBox').hidden = !o.mini;
+  st.trackColor = !!o.track; $('legend').hidden = !o.track; paintTrack();
+}
+const go = (ms, w) => { setPlay(false); setT(ms); setWin(winIdx(w)); };
+const D = (y, mo, d, h = 12, mi = 0) => Date.UTC(y, mo - 1, d, h, mi);
+
+// Prüf-Hilfen (ctx kommt aus der Simulation)
+const isMofi = c => c.cl.kind === 'mofi' && c.cl.type !== 'halbschatten';
+const localCov = c => (c.T && st.place >= 0) ? localSun(c.e, c.T) : null;
+
+const STATIONS = [
+  {
+    title: 'Licht und Schatten',
+    intro: 'Im Raumbild siehst du Sonne, Erde und Mond. Größen und Abstände stimmen nicht – sonst würde nichts auf den Bildschirm passen. Du kannst das Bild mit dem Finger oder der Maus drehen.',
+    setup() { setIncl(0); setExag(true); setShadow(false); setPlace(IDEAL); setView('vTilt'); go(D(2026, 8, 20), 3); },
+    lock: { shadow: true, view: true },
+    tasks: [
+      { k: '1a', type: 'mc', q: 'Eine Hälfte der Erde ist hell, die andere dunkel. Warum?', o: ['Die Erde leuchtet nur auf einer Seite selbst.', 'Die Sonne beleuchtet immer nur die Hälfte, die ihr zugewandt ist.', 'Der Mond verdeckt die andere Hälfte.'], c: 1, fb: 'Genau. Erde und Mond leuchten nicht selbst, sie werden von der Sonne angestrahlt.' },
+      { k: '1b', type: 'do', q: 'Schalte unter dem Raumbild die „Schatten“ ein.', check: () => st.shadow },
+      { k: '1c', type: 'mc', q: 'Hinter Erde und Mond gibt es jetzt einen Schatten. In welche Richtung zeigt er?', o: ['Zur Sonne hin', 'Von der Sonne weg', 'Immer nach oben'], c: 1, fb: 'Richtig: Der Schatten liegt immer auf der Seite, die von der Sonne abgewandt ist.' },
+      { k: '1d', type: 'do', q: 'Starte die Zeit mit „▶ Start“ und beobachte, wie der Mond um die Erde wandert. Halte danach wieder an.', check: c => st.flag1d && !st.play },
+    ]
+  },
+  {
+    title: 'Der Mond im Schatten',
+    intro: 'In diesem Modell liegt die Bahn des Mondes genau in derselben Ebene wie die Bahn der Erde.',
+    setup() { setIncl(0); setExag(true); setShadow(true); setPlace(IDEAL); setView('vTilt'); go(D(2026, 8, 20), 15); },
+    lock: { view: true, sky: 'moon' },
+    tasks: [
+      { k: '2a', type: 'do', q: 'Ziehe an der Zeitleiste, bis der Mond im Schatten der Erde steht. Achte auf das Fenster „Blick zum Mond“.', check: c => isMofi(c) },
+      { k: '2b', type: 'mc', q: 'In welcher Reihenfolge stehen die drei Himmelskörper jetzt?', o: ['Sonne – Mond – Erde', 'Sonne – Erde – Mond', 'Erde – Sonne – Mond'], c: 1, fb: 'Richtig: Die Erde steht zwischen Sonne und Mond, alle drei auf einer Linie.' },
+      { k: '2c', type: 'mc', q: 'Welche Mondphase sieht man von der Erde aus, kurz bevor der Mond in den Schatten kommt?', o: ['Neumond', 'Halbmond', 'Vollmond'], c: 2, fb: 'Genau: Wenn der Mond der Sonne gegenübersteht, ist Vollmond.' },
+      { k: '2d', type: 'info', html: 'Das, was du gerade gefunden hast, heißt <b>Mondfinsternis</b>.' },
+      { k: '2e', type: 'text', q: 'Beschreibe in eigenen Worten, was bei einer Mondfinsternis passiert.', min: 25 },
+    ]
+  },
+  {
+    title: 'Der Blutmond',
+    intro: 'Jetzt schaust du dir eine Mondfinsternis ganz genau und in Zeitlupe an.',
+    setup() { setIncl(0); setExag(true); setShadow(true); setPlace(IDEAL); setView('vTilt'); const t = refine(nextSyzygy(D(2026, 8, 20), 180), 0, 'mofi'); go(t, 0.5); setT(t - 2.5 * 3600e3, false); },
+    lock: { view: true, sky: 'moon' },
+    tasks: [
+      { k: '3a', type: 'do', q: 'Stelle die Zeitleiste auf „±3 Std.“ (Knopf unter der Zeitleiste).', check: () => st.win === 0.125 },
+      { k: '3b', type: 'do', q: 'Ziehe langsam, bis der Mond ganz im Schatten der Erde steht. Du kannst auch „Schleife“ und „▶ Start“ nutzen.', check: c => c.cl.kind === 'mofi' && c.cl.type === 'total' },
+      { k: '3c', type: 'mc', q: 'Wie sieht der Mond aus, wenn er ganz im Schatten der Erde steht?', o: ['Er verschwindet vollständig.', 'Er leuchtet dunkel kupferrot.', 'Er wird hellblau.'], c: 1, fb: 'Richtig, man nennt ihn dann „Blutmond“.' },
+      { k: '3d', type: 'info', html: '<b>Wusstest du?</b> Die Lufthülle der Erde lenkt etwas rotes Sonnenlicht in den Erdschatten. Deshalb wird der Mond nicht ganz schwarz, sondern rot.' },
+      { k: '3e', type: 'mc', q: 'Im Fenster „Blick zum Mond“ siehst du zwei gestrichelte Kreise. Wie heißt der innere, dunkle Bereich?', o: ['Kernschatten', 'Halbschatten', 'Mondschatten'], c: 0, fb: 'Genau. Im Kernschatten kommt kein direktes Sonnenlicht an, im Halbschatten nur ein Teil.' },
+    ]
+  },
+  {
+    title: 'Der Mond vor der Sonne',
+    intro: 'Auch der Mond wirft einen Schatten. Kann er die Erde treffen?',
+    setup() { setIncl(0); setExag(true); setShadow(true); setPlace(IDEAL); setView('vTilt'); go(D(2026, 9, 1), 15); },
+    lock: { view: true, sky: 'sun' },
+    tasks: [
+      { k: '4a', type: 'do', q: 'Ziehe an der Zeitleiste, bis der Schatten des Mondes auf die Erde fällt. Achte auf das Fenster „Blick zur Sonne“.', check: c => c.cl.kind === 'sofi' },
+      { k: '4b', type: 'mc', q: 'In welcher Reihenfolge stehen die drei Himmelskörper jetzt?', o: ['Sonne – Mond – Erde', 'Sonne – Erde – Mond', 'Mond – Sonne – Erde'], c: 0, fb: 'Richtig: Der Mond steht zwischen Sonne und Erde und verdeckt die Sonne.' },
+      { k: '4c', type: 'mc', q: 'Welche Mondphase ist dabei?', o: ['Neumond', 'Halbmond', 'Vollmond'], c: 0, fb: 'Genau: Der Mond steht auf der Seite der Sonne. Wir sehen seine dunkle Seite – das ist Neumond.' },
+      { k: '4d', type: 'mc', q: 'Schau dir im Raumbild an, wo der Schatten des Mondes die Erde trifft. Wo wird es dunkel?', o: ['Auf der ganzen Tagseite der Erde', 'Nur in einem kleinen Gebiet', 'Auf der Nachtseite der Erde'], c: 1, fb: 'Richtig. Der Kernschatten des Mondes ist auf der Erde nur ein schmaler Streifen.' },
+      { k: '4e', type: 'info', html: 'Das heißt <b>Sonnenfinsternis</b>.' },
+      { k: '4f', type: 'text', q: 'Beschreibe in eigenen Worten, was bei einer Sonnenfinsternis passiert.', min: 25 },
+    ]
+  },
+  {
+    title: 'Total oder nur teilweise?',
+    intro: 'Am 12. August 2026 gab es eine echte Sonnenfinsternis. Jetzt schaust du von zwei Orten aus zu. Die Simulation rechnet dafür mit den echten Bahndaten.',
+    setup() { setIncl(INC); setExag(false); setShadow(true); setPlace(BACKNANG); setView('vTilt'); go(D(2026, 8, 12, 18, 22), 0.125); },
+    lock: { place: true, sky: 'sun' },
+    tasks: [
+      { k: '5a', type: 'do', q: 'Beobachtungsort ist Backnang. Ziehe an der Zeitleiste, bis die Sonne im Fenster „Blick zur Sonne“ am stärksten bedeckt ist.', check: c => st.place === BACKNANG && (localCov(c) || {}).cov > 0.85 },
+      { k: '5b', type: 'num', q: 'Wie viel Prozent der Sonne waren in Backnang höchstens bedeckt? (Die Zahl steht unter dem Fenster.)', unit: '%', check: v => v >= 80 && v <= 95, fb: 'Richtig, knapp 90 %. Ganz dunkel wurde es in Backnang nicht.' },
+      { k: '5c', type: 'do', q: 'Wähle als Ort „Mallorca (Palma)“. Stelle die Zeitleiste auf „±30 Min.“ und suche den Moment, in dem die Sonne ganz bedeckt ist.', check: c => st.place === MALLORCA && (localCov(c) || {}).cov > 0.985 },
+      { k: '5d', type: 'mc', q: 'Warum war die Finsternis auf Mallorca total, in Backnang aber nicht?', o: ['Auf Mallorca war das Wetter besser.', 'Mallorca lag im Kernschatten des Mondes, Backnang nur im Halbschatten.', 'Backnang ist weiter von der Sonne entfernt.'], c: 1, fb: 'Genau. Nur wer im Kernschatten steht, sieht die Sonne ganz verdeckt.' },
+    ]
+  },
+  {
+    title: 'Ein Rätsel',
+    intro: 'Im Modell liegt die Mondbahn wieder genau in der Ebene der Erdbahn.',
+    setup() { setIncl(0); setExag(true); setShadow(true); setPlace(IDEAL); setView('vTilt'); go(D(2026, 9, 20), 15); st.cnt = { nm: 0, sofi: 0 }; },
+    lock: { jumps: ['bNew'], view: true, track: true },
+    tasks: [
+      { k: '6a', type: 'do', q: 'Klicke sechsmal auf „Neumond →“.', count: true, check: () => st.cnt.nm >= 6, onShow() { st.cnt = { nm: 0, sofi: 0 }; } },
+      { k: '6b', type: 'num', q: 'Bei wie vielen der sechs Neumonde gab es eine Sonnenfinsternis?', check: v => v === 6, fb: 'Richtig: In diesem Modell gibt es bei jedem Neumond eine Sonnenfinsternis.' },
+      { k: '6c', type: 'info', html: 'In Wirklichkeit gibt es auf der ganzen Erde nur <b>zwei bis fünf Sonnenfinsternisse im Jahr</b> – und nicht bei jedem Neumond. Mit unserem Modell stimmt also noch etwas nicht.' },
+      { k: '6d', type: 'text', q: 'Stelle eine Vermutung auf: Was könnte am Modell anders sein als in Wirklichkeit?', min: 15 },
+    ]
+  },
+  {
+    title: 'Die gekippte Mondbahn',
+    intro: 'In Wirklichkeit ist die Mondbahn gegenüber der Erdbahn um etwa 5° gekippt. Im Raumbild wird das 6-fach überhöht gezeigt, damit man es sieht.',
+    setup() { setIncl(0); setExag(true); setShadow(true); setPlace(IDEAL); setView('vTilt'); go(D(2026, 9, 20), 15); st.cnt = { nm: 0, sofi: 0 }; },
+    lock: { jumps: ['bNew'], view: true, tilt: true, track: true },
+    tasks: [
+      { k: '7a', type: 'do', q: 'Schalte die Mondbahn auf „Gekippt“.', check: () => st.incl > 5 },
+      { k: '7b', type: 'do', q: 'Wähle die Ansicht „Seite“. Jetzt siehst du, wie schräg die Mondbahn liegt.', check: () => st.view === 'vSide' },
+      { k: '7c', type: 'do', q: 'Klicke wieder sechsmal auf „Neumond →“.', count: true, check: () => st.cnt.nm >= 6 && st.incl > 5, onShow() { st.cnt = { nm: 0, sofi: 0 }; } },
+      { k: '7d', type: 'num', q: 'Bei wie vielen dieser Neumonde gab es diesmal eine Sonnenfinsternis?', check: v => v === st.cnt.sofi, fb: 'Richtig. Mit der gekippten Bahn gibt es nur noch selten eine Finsternis.' },
+      { k: '7e', type: 'mc', q: 'Wo zieht der Mond bei den meisten Neumonden vorbei?', o: ['Genau vor der Sonne', 'Oberhalb oder unterhalb der Linie von der Sonne zur Erde', 'Hinter der Erde'], c: 1, fb: 'Genau. Dann trifft sein Schatten die Erde nicht.' },
+    ]
+  },
+  {
+    title: 'Wann klappt es doch?',
+    intro: 'Manchmal gibt es trotz gekippter Bahn eine Finsternis. Finde heraus, wann.',
+    setup() { setIncl(INC); setExag(true); setShadow(true); setPlace(IDEAL); setView('vTilt'); go(D(2027, 3, 1), 15); st.usedEcl = false; },
+    lock: { jumps: ['bEcl'], view: true, mini: true, track: true },
+    tasks: [
+      { k: '8a', type: 'do', q: 'Klicke auf „Nächste Finsternis →“.', check: c => st.usedEcl && c.cl.kind !== 'none' },
+      { k: '8b', type: 'mc', q: 'Schau dir die Mondbahn an. Wo steht der Mond, wenn es eine Finsternis gibt?', o: ['Ganz oben über der Erdbahnebene', 'An einem „Knoten“: dort, wo seine Bahn die Erdbahnebene kreuzt', 'Ganz unten unter der Erdbahnebene'], c: 1, fb: 'Richtig. Nur dort liegen Sonne, Erde und Mond genau auf einer Linie.' },
+      { k: '8c', type: 'mc', q: 'Was muss also zusammenkommen, damit es eine Finsternis gibt?', o: ['Es muss nur Vollmond oder Neumond sein.', 'Es muss Vollmond oder Neumond sein UND der Mond muss nahe an einem Knoten stehen.', 'Der Mond muss besonders nah an der Erde sein.'], c: 1, fb: 'Genau. Deshalb gibt es Finsternisse nur ein paar Mal im Jahr.' },
+      { k: '8d', type: 'do', q: 'Klicke noch zwei- oder dreimal auf „Nächste Finsternis →“ und vergleiche die Monate. Schau dabei auch auf die kleine Karte oben rechts.', check: () => st.eclJumps >= 2, onShow() { st.eclJumps = 0; } },
+    ]
+  },
+  {
+    title: 'Erkläre selbst!',
+    intro: 'Jetzt bist du Expertin oder Experte. Erkläre mit eigenen Worten. Die Wörter unten helfen dir. Wenn ein Wort in deiner Erklärung vorkommt, wird es grün.',
+    setup() { setIncl(INC); setExag(true); setShadow(true); setPlace(IDEAL); },
+    lock: { jumps: ['bNew', 'bFull', 'bEcl'], view: true, shadow: true, tilt: true, place: true, sky: 'both', mini: true, track: true },
+    tasks: [
+      { k: '9a', type: 'text', q: 'Wie entsteht eine Mondfinsternis?', min: 40, words: [['Sonne'], ['Erde'], ['Mond'], ['Schatten'], ['Vollmond'], ['Linie', 'zwischen', 'Reihe']] },
+      { k: '9b', type: 'text', q: 'Wie entsteht eine Sonnenfinsternis?', min: 40, words: [['Sonne'], ['Erde'], ['Mond'], ['Schatten'], ['Neumond'], ['Linie', 'zwischen', 'Reihe']] },
+      { k: '9c', type: 'text', q: 'Warum gibt es nicht bei jedem Vollmond eine Mondfinsternis und nicht bei jedem Neumond eine Sonnenfinsternis?', min: 40, words: [['Mondbahn', 'Bahn'], ['gekippt', 'geneigt', 'schräg', 'schief'], ['ober', 'unter', 'vorbei'], ['Knoten', 'kreuz']] },
+    ]
+  },
+];
+
+// ---------- Anzeige ----------
+const box = $('station');
+function taskDone(t) { return t.type === 'info' || !!F.ok[t.k]; }
+function stationDone(i) { return STATIONS[i].tasks.every(taskDone); }
+function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+
+function dots() {
+  $('dots').innerHTML = STATIONS.map((s, i) => `<button class="dot${i === F.step ? ' cur' : ''}${stationDone(i) ? ' done' : ''}" data-i="${i}" ${i > F.max ? 'disabled' : ''} aria-label="Station ${i + 1}: ${esc(s.title)}">${i + 1}</button>`).join('');
+}
+function renderStation() {
+  const S = STATIONS[F.step];
+  $('sNum').textContent = `Station ${F.step + 1} von ${STATIONS.length}`;
+  $('sHead').textContent = S.title;
+  $('sIntro').textContent = S.intro;
+  dots();
+  box.innerHTML = S.tasks.map((t, i) => {
+    const n = `<span class="num">${i + 1}</span>`;
+    if (t.type === 'info') return `<div class="task info" data-k="${t.k}"><p>${t.html}</p></div>`;
+    if (t.type === 'do') return `<div class="task do" data-k="${t.k}">${n}<div><p>${esc(t.q)}</p>${t.count ? '<p class="cnt"></p>' : ''}<p class="state">Noch nicht geschafft</p></div></div>`;
+    if (t.type === 'mc') return `<div class="task mc" data-k="${t.k}">${n}<div><p>${esc(t.q)}</p><div class="opts">${t.o.map((o, j) => `<button class="opt" data-j="${j}">${esc(o)}</button>`).join('')}</div><p class="fb"></p></div></div>`;
+    if (t.type === 'num') return `<div class="task num" data-k="${t.k}">${n}<div><p>${esc(t.q)}</p><div class="row"><input type="number" inputmode="numeric" id="in-${t.k}" value="${esc(F.ans[t.k] ?? '')}" aria-label="Antwort">${t.unit ? `<span>${t.unit}</span>` : ''}<button class="chk-btn">Prüfen</button></div><p class="fb"></p></div></div>`;
+    if (t.type === 'text') return `<div class="task text" data-k="${t.k}">${n}<div><p>${esc(t.q)}</p>${t.words ? `<p class="words">${t.words.map(w => `<span class="w" data-w="${esc(w.join('|'))}">${esc(w.join(' / '))}</span>`).join('')}</p>` : ''}<textarea id="in-${t.k}" rows="${t.words ? 4 : 3}" placeholder="Schreibe hier …">${esc(F.ans[t.k] ?? '')}</textarea><p class="fb"></p></div></div>`;
+  }).join('');
+  $('bPrev').disabled = F.step === 0;
+  shownOnce = {};
+  refresh();
+  box.scrollTop = 0; $('panel').scrollTop = 0;
+}
+let shownOnce = {};
+function refresh() {
+  const S = STATIONS[F.step]; let open = true;
+  S.tasks.forEach(t => {
+    const el = box.querySelector(`[data-k="${t.k}"]`); if (!el) return;
+    el.hidden = !open;
+    if (open && !shownOnce[t.k]) { shownOnce[t.k] = true; if (t.onShow && !F.ok[t.k]) t.onShow(); }
+    const ok = taskDone(t); el.classList.toggle('ok', ok && t.type !== 'info');
+    if (t.type === 'do') { el.querySelector('.state').textContent = ok ? '✓ Geschafft' : 'Noch nicht geschafft'; if (t.count) el.querySelector('.cnt').textContent = `Neumonde: ${Math.min(st.cnt.nm, 6)} von 6 · davon mit Sonnenfinsternis: ${st.cnt.sofi}`; }
+    if (t.type === 'mc') {
+      const a = F.ans[t.k];
+      el.querySelectorAll('.opt').forEach((b, j) => { b.classList.toggle('right', a === j && j === t.c); b.classList.toggle('wrong', a === j && j !== t.c); });
+      el.querySelector('.fb').textContent = a === undefined ? '' : a === t.c ? t.fb : 'Noch nicht. Schau dir die Simulation noch einmal genau an.';
+    }
+    if (t.type === 'num' && F.ans[t.k] !== undefined && F.ans[t.k] !== '') el.querySelector('.fb').textContent = F.ok[t.k] ? t.fb : 'Noch nicht. Schau noch einmal genau hin.';
+    if (t.type === 'text') {
+      const v = F.ans[t.k] || '', need = t.min || 20;
+      el.querySelector('.fb').textContent = ok ? '✓ Gespeichert' : v.length ? `Schreibe noch etwas mehr (mindestens ${need} Zeichen).` : '';
+      el.querySelectorAll('.w').forEach(w => { const alts = w.dataset.w.split('|'); w.classList.toggle('hit', alts.some(a => v.toLowerCase().includes(a.toLowerCase()))); });
+    }
+    if (!ok) open = false;
+  });
+  const done = stationDone(F.step);
+  $('bNext').disabled = !done;
+  $('bNext').textContent = F.step === STATIONS.length - 1 ? 'Fertig ✓' : 'Weiter ▶';
+  $('doneMsg').hidden = !done;
+  dots();
+}
+function gotoStation(i) {
+  F.step = Math.max(0, Math.min(STATIONS.length - 1, i)); F.max = Math.max(F.max, F.step); save();
+  const S = STATIONS[F.step]; S.setup(); lock(S.lock); renderStation(); dirty = true;
+}
+
+// Eingaben
+box.addEventListener('click', ev => {
+  const el = ev.target.closest('.task'); if (!el) return; const t = STATIONS[F.step].tasks.find(x => x.k === el.dataset.k);
+  const o = ev.target.closest('.opt');
+  if (o && t.type === 'mc') { const j = +o.dataset.j; F.ans[t.k] = j; F.ok[t.k] = j === t.c; save(); refresh(); }
+  if (ev.target.closest('.chk-btn') && t.type === 'num') { const v = $('in-' + t.k).value.trim(); F.ans[t.k] = v; F.ok[t.k] = v !== '' && t.check(Number(v.replace(',', '.'))); save(); refresh(); }
+});
+box.addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.matches('input[type=number]')) ev.target.closest('.task').querySelector('.chk-btn').click(); });
+box.addEventListener('input', ev => {
+  if (!ev.target.matches('textarea')) return; const el = ev.target.closest('.task'); const t = STATIONS[F.step].tasks.find(x => x.k === el.dataset.k);
+  F.ans[t.k] = ev.target.value; F.ok[t.k] = ev.target.value.trim().length >= (t.min || 20); save(); refresh();
+});
+$('dots').addEventListener('click', ev => { const b = ev.target.closest('.dot'); if (b && !b.disabled) gotoStation(+b.dataset.i); });
+$('bPrev').onclick = () => gotoStation(F.step - 1);
+$('bNext').onclick = () => { if (F.step === STATIONS.length - 1) showSummary(); else gotoStation(F.step + 1); };
+$('sName').value = F.name; $('sName').oninput = ev => { F.name = ev.target.value; save(); };
+
+// Signale aus der Simulation
+$('bPlay').addEventListener('click', () => { if (F.step === 0) st.flag1d = true; });
+$('bEcl').addEventListener('click', () => { st.usedEcl = true; st.eclJumps = (st.eclJumps || 0) + 1; });
+st.onSyzygy = (t, isNew, cl) => { if (isNew && st.cnt.nm < 6) { st.cnt.nm++; if (cl.kind === 'sofi') st.cnt.sofi++; } };
+let lastRefresh = 0;
+function evalChecks() {
+  if (!st.ctx) return;
+  const S = STATIONS[F.step]; let changed = false;
+  for (const t of S.tasks) {
+    if (t.type === 'do' && !F.ok[t.k]) {
+      const el = box.querySelector(`[data-k="${t.k}"]`);
+      if (el && !el.hidden && t.check(st.ctx)) { F.ok[t.k] = true; changed = true; }
+    }
+  }
+  if (changed) save();
+  const now = performance.now(); if (changed || now - lastRefresh > 300) { lastRefresh = now; refresh(); }
+}
+setInterval(evalChecks, 400);
+st.after = (e, cl, T) => {
+  st.ctx = { e, cl, T };
+  evalChecks();
+  // neutrale Bildunterschriften (nichts verraten)
+  const mAlt = T ? altOf(T.m) : 10;
+  $('cMoon').textContent = mAlt < -0.3 ? 'Der Mond steht unter dem Horizont – von hier aus nicht zu sehen.' : '';
+};
+
+// ---------- Forscherheft (Zusammenfassung) ----------
+function summaryText() {
+  const L = [`Mein Forscherheft: Sonnen- und Mondfinsternis`, `Name: ${F.name || '–'}`, ''];
+  STATIONS.forEach((S, i) => {
+    L.push(`Station ${i + 1}: ${S.title}`);
+    S.tasks.forEach(t => {
+      if (t.type === 'text' || t.type === 'num') L.push(`- ${t.q}\n  ${F.ans[t.k] ? F.ans[t.k] + (t.unit ? ' ' + t.unit : '') : '(keine Antwort)'}`);
+      if (t.type === 'mc') L.push(`- ${t.q}\n  ${F.ans[t.k] !== undefined ? t.o[F.ans[t.k]] : '(keine Antwort)'}${F.ok[t.k] ? '' : F.ans[t.k] !== undefined ? ' (noch falsch)' : ''}`);
+    });
+    L.push('');
+  });
+  return L.join('\n');
+}
+function showSummary() {
+  const S9 = STATIONS[STATIONS.length - 1];
+  $('sumName').textContent = F.name ? `von ${F.name}` : '';
+  $('sumBody').innerHTML = S9.tasks.map(t => `<h3>${esc(t.q)}</h3><p>${esc(F.ans[t.k] || '(keine Antwort)').replace(/\n/g, '<br>')}</p>`).join('')
+    + '<h3>Meine Antworten aus den Stationen</h3><ol>' + STATIONS.slice(0, -1).map(S => `<li><b>${esc(S.title)}:</b> ${S.tasks.filter(t => t.type === 'text').map(t => esc(F.ans[t.k] || '–')).join(' ') || 'erledigt'}</li>`).join('') + '</ol>';
+  $('summary').hidden = false; $('summary').scrollIntoView({ behavior: 'smooth' });
+}
+$('bCopy').onclick = async () => { try { await navigator.clipboard.writeText(summaryText()); $('sumMsg').textContent = 'Kopiert! Du kannst den Text jetzt z. B. in eine Notiz oder ein Dokument einfügen.'; } catch (e) { $('sumMsg').textContent = 'Kopieren ist hier nicht möglich.'; } };
+let dl = null;
+try { if (window.claude && window.claude.use) window.claude.use('downloads').then(x => { dl = x; }).catch(() => { }); } catch (e) { }
+$('bSaveTxt').onclick = async () => {
+  const name = `Forscherheft_${(F.name || 'Finsternis').replace(/[^\wäöüÄÖÜß-]+/g, '_')}.txt`;
+  try {
+    if (dl) { await dl.save({ filename: name, data: summaryText() }); $('sumMsg').textContent = 'Gespeichert.'; return; }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([summaryText()], { type: 'text/plain' })); a.download = name; a.click(); $('sumMsg').textContent = 'Die Datei wird gespeichert.';
+  } catch (e) { $('sumMsg').textContent = 'Speichern hat nicht geklappt – nutze „Text kopieren“.'; }
+};
+$('bPrint').onclick = () => { try { window.print(); } catch (e) { $('sumMsg').textContent = 'Drucken ist hier nicht möglich.'; } };
+$('bCloseSum').onclick = () => { $('summary').hidden = true; };
+$('bReset').onclick = () => { $('confirm').hidden = false; };
+$('bResetNo').onclick = () => { $('confirm').hidden = true; };
+$('bResetYes').onclick = () => { F.step = 0; F.max = 0; F.ans = {}; F.ok = {}; save(); $('confirm').hidden = true; $('summary').hidden = true; gotoStation(0); };
+
+gotoStation(F.step);
+
+}
+</script>
+<script>
+if ('serviceWorker' in navigator && location.protocol !== 'file:') { window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); }); }
+</script>
+</body>
+</html>
