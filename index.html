@@ -838,10 +838,9 @@ const STATIONS = [
   {
     title: 'Der Blutmond',
     intro: 'Jetzt schaust du dir eine Mondfinsternis ganz genau und in Zeitlupe an.',
-    setup() { setIncl(0); setExag(true); setShadow(true); setPlace(IDEAL); setView('vTilt'); const t = refine(nextSyzygy(D(2026, 8, 20), 180), 0, 'mofi'); go(t, 0.5); setT(t - 2.5 * 3600e3, false); },
+    setup() { setIncl(0); setExag(true); setShadow(true); setPlace(IDEAL); setView('vTilt'); const t = refine(nextSyzygy(D(2026, 8, 20), 180), 0, 'mofi'); go(t, 0.125); setT(t - 2.5 * 3600e3, false); },
     lock: { view: true, sky: 'moon' },
     tasks: [
-      { k: '3a', type: 'do', q: 'Stelle die Zeitleiste auf „±3 Std.“ (Knopf unter der Zeitleiste).', check: () => st.win === 0.125 },
       { k: '3b', type: 'do', q: 'Ziehe langsam, bis der Mond ganz im Schatten der Erde steht. Du kannst auch „Schleife“ und „▶ Start“ nutzen.', check: c => c.cl.kind === 'mofi' && c.cl.type === 'total' },
       { k: '3c', type: 'mc', q: 'Wie sieht der Mond aus, wenn er ganz im Schatten der Erde steht?', o: ['Er verschwindet vollständig.', 'Er leuchtet dunkel kupferrot.', 'Er wird hellblau.'], c: 1, fb: 'Richtig, man nennt ihn dann „Blutmond“.' },
       { k: '3d', type: 'info', html: '<b>Wusstest du?</b> Die Lufthülle der Erde lenkt etwas rotes Sonnenlicht in den Erdschatten. Deshalb wird der Mond nicht ganz schwarz, sondern rot.' },
@@ -865,12 +864,12 @@ const STATIONS = [
   {
     title: 'Total oder nur teilweise?',
     intro: 'Am 12. August 2026 gab es eine echte Sonnenfinsternis. Jetzt schaust du von zwei Orten aus zu. Die Simulation rechnet dafür mit den echten Bahndaten.',
-    setup() { setIncl(INC); setExag(false); setShadow(true); setPlace(BACKNANG); setView('vTilt'); go(D(2026, 8, 12, 18, 22), 0.125); },
+    setup() { setIncl(INC); setExag(false); setShadow(true); setPlace(BACKNANG); setView('vTilt'); go(D(2026, 8, 12, 18, 22), 1 / 48); setT(D(2026, 8, 12, 17, 57), false); },
     lock: { place: true, sky: 'sun' },
     tasks: [
       { k: '5a', type: 'do', q: 'Beobachtungsort ist Backnang. Ziehe an der Zeitleiste, bis die Sonne im Fenster „Blick zur Sonne“ am stärksten bedeckt ist.', check: c => st.place === BACKNANG && (localCov(c) || {}).cov > 0.85 },
       { k: '5b', type: 'num', q: 'Wie viel Prozent der Sonne waren in Backnang höchstens bedeckt? (Die Zahl steht unter dem Fenster.)', unit: '%', check: v => v >= 80 && v <= 95, fb: 'Richtig, knapp 90 %. Ganz dunkel wurde es in Backnang nicht.' },
-      { k: '5c', type: 'do', q: 'Wähle als Ort „Mallorca (Palma)“. Stelle die Zeitleiste auf „±30 Min.“ und suche den Moment, in dem die Sonne ganz bedeckt ist.', check: c => st.place === MALLORCA && (localCov(c) || {}).cov > 0.985 },
+      { k: '5c', type: 'do', q: 'Wähle als Ort „Mallorca (Palma)“ und suche den Moment, in dem die Sonne ganz bedeckt ist.', check: c => st.place === MALLORCA && (localCov(c) || {}).cov > 0.985 },
       { k: '5d', type: 'mc', q: 'Warum war die Finsternis auf Mallorca total, in Backnang aber nicht?', o: ['Auf Mallorca war das Wetter besser.', 'Mallorca lag im Kernschatten des Mondes, Backnang nur im Halbschatten.', 'Backnang ist weiter von der Sonne entfernt.'], c: 1, fb: 'Genau. Nur wer im Kernschatten steht, sieht die Sonne ganz verdeckt.' },
     ]
   },
@@ -924,6 +923,10 @@ const STATIONS = [
   },
 ];
 
+// Antworten bei jedem Start zufällig anordnen
+const ORDER = {};
+STATIONS.forEach(S => S.tasks.forEach(t => { if (t.type === 'mc') { const a = t.o.map((_, j) => j); for (let i = a.length - 1; i > 0; i--) { const r = Math.floor(Math.random() * (i + 1)); [a[i], a[r]] = [a[r], a[i]]; } ORDER[t.k] = a; } }));
+
 // ---------- Anzeige ----------
 const box = $('station');
 function taskDone(t) { return t.type === 'info' || !!F.ok[t.k]; }
@@ -943,7 +946,7 @@ function renderStation() {
     const n = `<span class="num">${i + 1}</span>`;
     if (t.type === 'info') return `<div class="task info" data-k="${t.k}"><p>${t.html}</p></div>`;
     if (t.type === 'do') return `<div class="task do" data-k="${t.k}">${n}<div><p>${esc(t.q)}</p>${t.count ? '<p class="cnt"></p>' : ''}<p class="state">Noch nicht geschafft</p></div></div>`;
-    if (t.type === 'mc') return `<div class="task mc" data-k="${t.k}">${n}<div><p>${esc(t.q)}</p><div class="opts">${t.o.map((o, j) => `<button class="opt" data-j="${j}">${esc(o)}</button>`).join('')}</div><p class="fb"></p></div></div>`;
+    if (t.type === 'mc') return `<div class="task mc" data-k="${t.k}">${n}<div><p>${esc(t.q)}</p><div class="opts">${ORDER[t.k].map(j => `<button class="opt" data-j="${j}">${esc(t.o[j])}</button>`).join('')}</div><p class="fb"></p></div></div>`;
     if (t.type === 'num') return `<div class="task num" data-k="${t.k}">${n}<div><p>${esc(t.q)}</p><div class="row"><input type="number" inputmode="numeric" id="in-${t.k}" value="${esc(F.ans[t.k] ?? '')}" aria-label="Antwort">${t.unit ? `<span>${t.unit}</span>` : ''}<button class="chk-btn">Prüfen</button></div><p class="fb"></p></div></div>`;
     if (t.type === 'text') return `<div class="task text" data-k="${t.k}">${n}<div><p>${esc(t.q)}</p>${t.words ? `<p class="words">${t.words.map(w => `<span class="w" data-w="${esc(w.join('|'))}">${esc(w.join(' / '))}</span>`).join('')}</p>` : ''}<textarea id="in-${t.k}" rows="${t.words ? 4 : 3}" placeholder="Schreibe hier …">${esc(F.ans[t.k] ?? '')}</textarea><p class="fb"></p></div></div>`;
   }).join('');
