@@ -966,7 +966,7 @@ function refresh() {
     if (t.type === 'do') { el.querySelector('.state').textContent = ok ? '✓ Geschafft' : 'Noch nicht geschafft'; if (t.count) el.querySelector('.cnt').textContent = `Neumonde: ${Math.min(st.cnt.nm, 6)} von 6 · davon mit Sonnenfinsternis: ${st.cnt.sofi}`; }
     if (t.type === 'mc') {
       const a = F.ans[t.k];
-      el.querySelectorAll('.opt').forEach((b, j) => { b.classList.toggle('right', a === j && j === t.c); b.classList.toggle('wrong', a === j && j !== t.c); });
+      el.querySelectorAll('.opt').forEach(b => { const j = +b.dataset.j; b.classList.toggle('right', a === j && j === t.c); b.classList.toggle('wrong', a === j && j !== t.c); });
       el.querySelector('.fb').textContent = a === undefined ? '' : a === t.c ? t.fb : 'Noch nicht. Schau dir die Simulation noch einmal genau an.';
     }
     if (t.type === 'num' && F.ans[t.k] !== undefined && F.ans[t.k] !== '') el.querySelector('.fb').textContent = F.ok[t.k] ? t.fb : 'Noch nicht. Schau noch einmal genau hin.';

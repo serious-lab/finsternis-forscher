@@ -1,6 +1,6 @@
 // Offline-Unterstützung für den Finsternis-Forscher.
 // Nach einer Änderung an der App die Versionsnummer erhöhen, damit Geräte die neue Fassung laden.
-const CACHE = 'forscher-v2';
+const CACHE = 'forscher-v3';
 const ASSETS = [
   './',
   'index.html',
